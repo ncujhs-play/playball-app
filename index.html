@@ -1347,18 +1347,26 @@
       const ROOM_KEY = 'doubles_scheduler_last_room';
 
       const DEFAULT_PLAYERS = [
-        { id: 'p1', name: '小明', active: true },
-        { id: 'p2', name: '阿華', active: true },
-        { id: 'p3', name: '大雄', active: true },
-        { id: 'p4', name: '靜香', active: true },
-        { id: 'p5', name: '胖虎', active: true },
-        { id: 'p6', name: '小夫', active: true },
-        { id: 'p7', name: '美美', active: true },
-        { id: 'p8', name: '建國', active: true },
-        { id: 'p9', name: '雅婷', active: true },
-        { id: 'p10', name: '志明', active: true },
-        { id: 'p11', name: '春嬌', active: true },
-        { id: 'p12', name: '冠宇', active: true },
+        { id: 'p1', name: 'Ben', active: true },
+        { id: 'p2', name: 'Kuang', active: true },
+        { id: 'p3', name: '艾倫', active: true },
+        { id: 'p4', name: '馬克', active: true },
+        { id: 'p5', name: '帶筆', active: true },
+        { id: 'p6', name: '蘿蔔', active: true },
+        { id: 'p7', name: '小白', active: true },
+        { id: 'p8', name: '卡斯伯', active: true },
+        { id: 'p9', name: '泰倫斯', active: true },
+        { id: 'p10', name: '志玲', active: true },
+        { id: 'p11', name: '桃莉', active: true },
+        { id: 'p12', name: '朱力安', active: true },
+        { id: 'p7', name: '法蘭克', active: true },
+        { id: 'p8', name: '淑微', active: true },
+        { id: 'p9', name: '詹姆士', active: true },
+        { id: 'p10', name: '綠的', active: true },
+        { id: 'p11', name: '小真', active: true },
+        { id: 'p12', name: '糖果', active: true },
+        { id: 'p11', name: '珍', active: true },
+        { id: 'p12', name: '凡凡', active: true },
       ];
 
       let db = null;
@@ -1370,37 +1378,7 @@
       let state = {
         settings: {
           courts: 2,
-          totalDuration: 60,function unlockAccessGate() {
-  const gate = document.getElementById('modal-access-gate');
-  const app = document.getElementById('app');
-  const err = document.getElementById('access-gate-error');
-  if (err) err.classList.add('hidden');
-  if (gate) {
-    gate.classList.add('hidden');
-    gate.style.display = 'none';
-  }
-  if (app) {
-    app.classList.remove('hidden');
-    app.style.display = '';
-  }
-  try { sessionStorage.setItem('kmutc_access_unlocked_v1', '1'); } catch (e) {}
-}
-
-function handleAccessSubmit(e) {
-  if (e && typeof e.preventDefault === 'function') e.preventDefault();
-  const input = document.getElementById('input-access-pass');
-  const err = document.getElementById('access-gate-error');
-  const val = (input ? input.value : '').trim();
-  if (val === 'kmutc') {
-    unlockAccessGate();
-  } else if (err) {
-    err.textContent = '密碼錯誤，請重新輸入';
-    err.classList.remove('hidden');
-  }
-}
-
-document.getElementById('form-access-gate')?.addEventListener('submit', handleAccessSubmit);
-document.getElementById('btn-unlock-access')?.addEventListener('click', handleAccessSubmit);
+          totalDuration: 60,
           matchDuration: 8,
         },
         players: [],
