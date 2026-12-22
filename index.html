@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>雙打排點與戰績系統（雲端同步版）</title>
+  <!-- Firebase Web SDK v10 (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --brand-900: #134E4A;
+      --brand-800: #115E59;
+      --brand-700: #0F766E;
+      --brand-600: #0D9488;
+      --brand-500: #14B8A6;
+      --brand-100: #CCFBF1;
+      --brand-50:  #F0FDFA;
+
+      --slate-900: #0F172A;
+      --slate-800: #1E293B;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748B;
+      --slate-400: #94A3B8;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50:  #F8FAFC;
+
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-200: #A7F3D0;
+      --emerald-100: #D1FAE5;
+      --emerald-50:  #ECFDF5;
+
+      --amber-800: #92400E;
+      --amber-700: #B45309;
+      --amber-500: #F59E0B;
+      --amber-400: #FBBF24;
+      --amber-200: #FDE68A;
+      --amber-100: #FEF3C7;
+      --amber-50:  #FFFBEB;
+
+      --rose-700: #BE123C;
+      --rose-600: #E11D48;
+      --rose-400: #FB7185;
+      --rose-200: #FECDD3;
+      --rose-100: #FFE4E6;
+      --rose-50:  #FFF1F2;
+
+      --sky-800: #075985;
+      --sky-200: #BAE6FD;
+      --sky-100: #E0F2FE;
+      --sky-50:  #F0F9FF;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--slate-100);
+      color: var(--slate-800);
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background-color: var(--slate-50);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow-lg);
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--brand-700);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px 8px;
+      gap: 8px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: #CCFBF1;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      flex-shrink: 0;
+    }
+
+    /* Sync Bar */
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 12px 9px;
+      flex-wrap: nowrap;
+    }
+
+    .room-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(17, 94, 89, 0.9);
+      padding: 3px 4px 3px 8px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      min-width: 0;
+    }
+
+    .room-label {
+      color: #CCFBF1;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .room-input {
+      width: 58px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: var(--radius-full);
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    .room-input::placeholder {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-connect {
+      background: #ffffff;
+      color: var(--brand-800);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.16);
+      color: #F0FDFA;
+      white-space: nowrap;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94A3B8;
+    }
+
+    .sync-badge.online .sync-dot {
+      background: #34D399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+    }
+
+    .sync-badge.offline .sync-dot {
+      background: #FBBF24;
+    }
+
+    .sync-badge.connecting .sync-dot {
+      background: #38BDF8;
+    }
+
+    .role-toggle {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(15, 23, 42, 0.25);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .role-toggle.player {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #FDE68A;
+    }
+
+    /* Quick Court Bar */
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px 8px;
+    }
+
+    .quick-court-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(17, 94, 89, 0.85);
+      padding: 4px 8px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+    }
+
+    .quick-court-ctrl span.lbl {
+      color: #CCFBF1;
+      font-weight: 500;
+    }
+
+    .quick-step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quick-step-btn.dec {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .quick-step-btn.inc {
+      background: #ffffff;
+      color: var(--brand-800);
+    }
+
+    .quick-court-val {
+      min-width: 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .quick-summary {
+      font-size: 11px;
+      color: #E6FFFA;
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quick-recalc-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-full);
+      flex-shrink: 0;
+    }
+
+    .live-status-bar {
+      padding: 0 12px 8px;
+      font-size: 11px;
+      color: #CCFBF1;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      padding: 0 12px 11px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: rgba(17, 94, 89, 0.65);
+      color: #F0FDFA;
+    }
+
+    .filter-pill.active {
+      background: #ffffff;
+      color: var(--brand-800);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Main */
+    main {
+      flex: 1;
+      padding: 12px 12px 90px;
+      overflow-y: auto;
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .warning-banner {
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      color: var(--amber-800);
+      border-radius: var(--radius-lg);
+      padding: 11px 13px;
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .warning-banner strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .role-banner {
+      background: var(--sky-50);
+      border: 1px solid var(--sky-200);
+      color: var(--sky-800);
+      border-radius: var(--radius-lg);
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* Round Header */
+    .round-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .round-bar {
+      width: 5px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--brand-600);
+    }
+
+    .round-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-700);
+    }
+
+    .round-time {
+      font-size: 11px;
+      color: var(--slate-400);
+    }
+
+    .round-matches {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Match Card */
+    .match-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      border: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .match-card.in-progress {
+      border-color: var(--amber-400);
+      box-shadow: 0 0 0 2px var(--amber-100);
+    }
+
+    .match-card.timer-done {
+      border-color: var(--rose-400);
+      box-shadow: 0 0 0 2px var(--rose-100);
+    }
+
+    .match-card.completed {
+      border-color: var(--emerald-200);
+      cursor: pointer;
+    }
+
+    .match-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .meta-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--brand-50);
+      color: var(--brand-800);
+      border: 1px solid var(--brand-100);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .status-badge.pending { background: var(--slate-100); color: var(--slate-600); }
+    .status-badge.in-progress { background: var(--amber-100); color: var(--amber-800); }
+    .status-badge.completed { background: var(--emerald-100); color: var(--emerald-700); }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber-500);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .edit-hint {
+      font-size: 10px;
+      color: var(--slate-400);
+      margin-right: 4px;
+    }
+
+    .match-teams {
+      display: grid;
+      grid-template-columns: 1fr 28px 1fr;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .team-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-100);
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .team-box.won {
+      background: var(--emerald-50);
+      border-color: var(--emerald-200);
+    }
+
+    .team-names {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-800);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-box.won .team-names { color: #064E3B; }
+
+    .team-score {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--slate-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .team-box.won .team-score { color: var(--emerald-700); }
+
+    .win-pill {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--emerald-600);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+    }
+
+    .vs-label {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-400);
+    }
+
+    .btn-start-match {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--brand-50);
+      border: 1px solid var(--brand-100);
+      color: var(--brand-700);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .match-actions-live {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--slate-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timer-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--slate-100);
+      color: var(--slate-800);
+      padding: 5px 10px;
+      border-radius: var(--radius-md);
+    }
+
+    .timer-display.done {
+      background: var(--rose-100);
+      color: var(--rose-700);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--slate-100);
+      color: var(--slate-700);
+    }
+
+    .icon-btn.play { background: var(--brand-600); color: #ffffff; }
+    .icon-btn.pause { background: var(--amber-500); color: #ffffff; }
+
+    .btn-score-entry {
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: var(--brand-700);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--slate-400);
+      font-size: 13px;
+    }
+
+    /* Standings */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .summary-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 12px 8px;
+      text-align: center;
+      border: 1px solid var(--slate-100);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-card .lbl { font-size: 11px; color: var(--slate-500); font-weight: 500; }
+    .summary-card .val { font-size: 20px; font-weight: 800; color: var(--slate-800); margin-top: 2px; }
+    .summary-card .val.accent { color: var(--brand-700); }
+
+    .card {
+      background: #ffffff;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--slate-100);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-pad { padding: 16px; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--slate-100);
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-800);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .accent-bar {
+      width: 6px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--brand-600);
+    }
+
+    .card-subtitle { font-size: 11px; color: var(--slate-400); margin-top: 2px; }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--brand-50);
+      color: var(--brand-700);
+      border: 1px solid var(--brand-100);
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead tr { background: var(--slate-50); color: var(--slate-500); font-size: 11px; border-bottom: 1px solid var(--slate-100); }
+    th, td { padding: 10px 6px; }
+    tbody tr { border-bottom: 1px solid var(--slate-100); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr.paused-row { background: var(--slate-50); opacity: 0.72; }
+
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    .rank-badge {
+      display: inline-flex;
+      width: 22px;
+      height: 22px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-500);
+    }
+    .rank-1 { background: var(--amber-400); color: #ffffff; }
+    .rank-2 { background: var(--slate-300); color: var(--slate-800); }
+    .rank-3 { background: #D97706; color: #ffffff; }
+
+    .paused-chip {
+      font-size: 9px;
+      background: var(--slate-200);
+      color: var(--slate-600);
+      padding: 1px 5px;
+      border-radius: var(--radius-full);
+      margin-left: 4px;
+      font-weight: 600;
+    }
+
+    .diff-pos { color: var(--emerald-600); font-weight: 700; }
+    .diff-neg { color: var(--rose-600); font-weight: 700; }
+    .diff-zero { color: var(--slate-400); font-weight: 600; }
+
+    /* Settings */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      gap: 12px;
+    }
+    .setting-row + .setting-row { border-top: 1px solid var(--slate-100); }
+    .setting-label { font-size: 14px; font-weight: 700; color: var(--slate-800); }
+    .setting-desc { font-size: 11px; color: var(--slate-400); margin-top: 2px; }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--slate-100);
+      padding: 4px;
+      border-radius: var(--radius-lg);
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stepper button.dec { background: #ffffff; color: var(--slate-700); box-shadow: var(--shadow-sm); }
+    .stepper button.inc { background: var(--brand-600); color: #ffffff; box-shadow: var(--shadow-sm); }
+    .stepper-val { min-width: 32px; text-align: center; font-size: 15px; font-weight: 700; color: var(--slate-800); }
+    .stepper-input {
+      width: 54px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-800);
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .est-box {
+      margin-top: 12px;
+      background: var(--brand-50);
+      border: 1px solid var(--brand-100);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--brand-900);
+    }
+
+    .btn-recalc-main {
+      background: var(--brand-700);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      white-space: nowrap;
+    }
+
+    .add-player-form { display: flex; gap: 8px; margin: 12px 0; }
+    .text-input {
+      flex: 1;
+      background: var(--slate-100);
+      border: 1px solid transparent;
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--slate-800);
+      outline: none;
+    }
+    .text-input:focus { background: #ffffff; border-color: var(--brand-500); }
+
+    .btn-primary {
+      background: var(--brand-700);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: var(--radius-lg);
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      gap: 8px;
+      border-top: 1px solid var(--slate-100);
+    }
+
+    .player-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--brand-100);
+      color: var(--brand-800);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar.paused { background: var(--slate-200); color: var(--slate-500); }
+    .player-name { font-size: 14px; font-weight: 700; color: var(--slate-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-name.paused { color: var(--slate-400); text-decoration: line-through; }
+
+    .player-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .toggle-active-btn { padding: 6px 10px; border-radius: var(--radius-md); font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+    .toggle-active-btn.active { background: var(--emerald-50); color: var(--emerald-700); border-color: var(--emerald-200); }
+    .toggle-active-btn.paused { background: var(--amber-50); color: var(--amber-700); border-color: var(--amber-200); }
+
+    .btn-del-player {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      background: var(--slate-100);
+      color: var(--slate-400);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .danger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn-warn-outline { padding: 10px; border-radius: var(--radius-lg); background: var(--amber-50); border: 1px solid var(--amber-200); color: var(--amber-800); font-size: 12px; font-weight: 700; }
+    .btn-danger-outline { padding: 10px; border-radius: var(--radius-lg); background: var(--rose-50); border: 1px solid var(--rose-200); color: var(--rose-700); font-size: 12px; font-weight: 700; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      height: 66px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--slate-200);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--slate-500);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .nav-btn.active { color: var(--brand-700); font-weight: 700; }
+    .nav-pill { padding: 4px 16px; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; }
+    .nav-btn.active .nav-pill { background: var(--brand-100); }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+    .modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+    .modal-kicker { font-size: 11px; font-weight: 700; color: var(--brand-700); }
+    .modal-title { font-size: 18px; font-weight: 800; color: var(--slate-800); margin-top: 2px; }
+    .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--slate-100); color: var(--slate-500); display: flex; align-items: center; justify-content: center; }
+
+    .score-grid { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 6px; margin-bottom: 16px; }
+    .score-panel { border-radius: var(--radius-lg); padding: 12px 10px; text-align: center; border: 1px solid var(--slate-200); }
+    .score-panel.a { background: var(--brand-50); border-color: var(--brand-100); }
+    .score-panel.b { background: var(--sky-50); border-color: var(--sky-200); }
+    .team-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); }
+    .score-panel.a .team-tag { background: var(--brand-100); color: var(--brand-800); }
+    .score-panel.b .team-tag { background: var(--sky-100); color: var(--sky-800); }
+    .score-team-name { font-size: 12px; font-weight: 700; color: var(--slate-800); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-input { width: 100%; margin-top: 8px; padding: 8px 4px; text-align: center; font-size: 28px; font-weight: 800; border-radius: var(--radius-md); border: 1px solid var(--slate-200); background: #ffffff; color: var(--brand-800); outline: none; }
+    .score-panel.b .score-input { color: var(--sky-800); }
+    .modal-error { font-size: 12px; color: var(--rose-600); font-weight: 700; text-align: center; margin-bottom: 10px; }
+    .modal-actions { display: flex; gap: 8px; }
+    .btn-secondary { padding: 11px 14px; border-radius: var(--radius-lg); background: var(--slate-100); color: var(--slate-700); font-size: 12px; font-weight: 700; }
+    .btn-flex-primary { flex: 1; padding: 11px 14px; border-radius: var(--radius-lg); background: var(--brand-700); color: #ffffff; font-size: 14px; font-weight: 700; }
+    .btn-flex-danger { flex: 1; padding: 11px 14px; border-radius: var(--radius-lg); background: var(--rose-600); color: #ffffff; font-size: 13px; font-weight: 700; }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--radius-full);
+      box-shadow: var(--shadow-md);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="header-brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="19" r="2"></circle>
+              <path d="M10.5 17.5 5 7l5 2 2-6 2 6 5-2-5.5 10.5"></path>
+              <path d="M7.5 11.5h9"></path>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">雙打排點與戰績</h1>
+            <p id="header-subtitle" class="brand-subtitle">2 場地 · 60 分鐘 · 每場 8 分</p>
+          </div>
+        </div>
+        <span id="header-progress-badge" class="progress-badge">0 / 0 場</span>
+      </div>
+
+      <!-- Cloud Sync Bar -->
+      <div class="sync-bar">
+        <div class="room-group">
+          <span class="room-label">房號</span>
+          <input id="input-room-id" class="room-input" type="text" maxlength="16" value="8888" placeholder="房號" />
+          <button id="btn-connect-room" class="btn-connect" type="button">連線同步</button>
+        </div>
+        <span id="sync-status-badge" class="sync-badge offline">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">單機離線</span>
+        </span>
+        <button id="btn-role-toggle" class="role-toggle" type="button">場控模式</button>
+      </div>
+
+      <!-- Quick Court Bar (Schedule tab only) -->
+      <div id="quick-court-bar" class="quick-bar">
+        <div class="quick-court-ctrl">
+          <span class="lbl">場地</span>
+          <button id="btn-quick-court-dec" class="quick-step-btn dec host-only" type="button" aria-label="減少場地">-</button>
+          <span id="val-quick-courts" class="quick-court-val">2</span>
+          <button id="btn-quick-court-inc" class="quick-step-btn inc host-only" type="button" aria-label="增加場地">+</button>
+        </div>
+        <div id="quick-summary-text" class="quick-summary">60分 · 8分/場 · 預估14場</div>
+        <button id="btn-quick-recalc" class="quick-recalc-btn host-only" type="button">重排未完成</button>
+      </div>
+
+      <div id="live-status-bar" class="live-status-bar">上場 12 人｜場地 2 面｜共 7 輪｜14 場</div>
+
+      <div id="schedule-filters" class="filter-row">
+        <button data-filter="all" class="filter-pill active" type="button">全部 (<span id="count-all">0</span>)</button>
+        <button data-filter="pending" class="filter-pill" type="button">未完成 (<span id="count-pending">0</span>)</button>
+        <button data-filter="in_progress" class="filter-pill" type="button">進行中 (<span id="count-in_progress">0</span>)</button>
+        <button data-filter="completed" class="filter-pill" type="button">已完成 (<span id="count-completed">0</span>)</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="role-banner" class="role-banner hidden">目前為「球友模式」：可查看賽程與填寫比分，場地與名單已鎖定。</div>
+
+      <div id="warning-players" class="warning-banner hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px;">
+          <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+        </svg>
+        <div>
+          <strong>目前可上場人數不足 4 人</strong>
+          <span>無法產生新的雙打對戰組合，請前往「設定與名單」新增球員或解除暫休狀態。</span>
+        </div>
+      </div>
+
+      <div id="warning-court-cap" class="warning-banner hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px;">
+          <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+        </svg>
+        <div>
+          <strong>場地數超過目前人數上限</strong>
+          <span id="warning-court-cap-text">目前上場人數不足，系統已自動調整同時開賽場地數。</span>
+        </div>
+      </div>
+
+      <!-- Tab 1: 場次表 -->
+      <section id="tab-schedule" class="section-stack">
+        <div id="schedule-container" class="section-stack"></div>
+        <div id="schedule-empty" class="empty-state hidden">目前沒有符合篩選條件的場次</div>
+      </section>
+
+      <!-- Tab 2: 成績統計 -->
+      <section id="tab-standings" class="section-stack hidden">
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="lbl">已完成場次</div>
+            <div id="stat-completed" class="val accent">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="lbl">總參與人數</div>
+            <div id="stat-players" class="val">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="lbl">平均每人場數</div>
+            <div id="stat-avg-games" class="val">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">即時戰績排行榜</h2>
+              <p class="card-subtitle">排序：勝場 → 勝率 → 總場次 → 淨勝分</p>
+            </div>
+            <button id="btn-copy-standings" class="btn-copy" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              一鍵複製戰績
+            </button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="text-center" style="width:44px;">名次</th>
+                  <th style="text-align:left;">姓名</th>
+                  <th class="text-center">勝-敗</th>
+                  <th class="text-center">場次</th>
+                  <th class="text-right">勝率</th>
+                  <th class="text-right" style="padding-right:12px;">淨勝分</th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 設定與名單 -->
+      <section id="tab-settings" class="section-stack hidden">
+        <div class="card card-pad">
+          <h2 class="card-title" style="margin-bottom:8px;">
+            <span class="accent-bar"></span>
+            場地與時間設定
+          </h2>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">場地數量</div>
+              <div class="setting-desc">同時開打的雙打場地數</div>
+            </div>
+            <div class="stepper">
+              <button id="btn-court-dec" class="dec host-only" type="button">-</button>
+              <span id="val-courts" class="stepper-val">2</span>
+              <button id="btn-court-inc" class="inc host-only" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">總活動時長</div>
+              <div class="setting-desc">單位：分鐘（預設 60 分）</div>
+            </div>
+            <div class="stepper">
+              <button id="btn-total-dec" class="dec host-only" type="button">-</button>
+              <input id="input-total-duration" class="stepper-input host-only" type="number" min="8" max="600" value="60" />
+              <button id="btn-total-inc" class="inc host-only" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">每場次時間</div>
+              <div class="setting-desc">倒數計時器預設分鐘數</div>
+            </div>
+            <div class="stepper">
+              <button id="btn-match-dec" class="dec host-only" type="button">-</button>
+              <span id="val-match-duration" class="stepper-val">8</span>
+              <button id="btn-match-inc" class="inc host-only" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="est-box">
+            <div>
+              預估 <strong id="est-rounds">7</strong> 輪 · 共 <strong id="est-matches">14</strong> 場
+            </div>
+            <button id="btn-recalc-pending" class="btn-recalc-main host-only" type="button">重排未完成</button>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <h2 class="card-title">
+              <span class="accent-bar"></span>
+              人員名單管理
+            </h2>
+            <span id="players-count-label" style="font-size:11px;color:var(--slate-500);font-weight:600;">12 人上場 / 0 人暫休</span>
+          </div>
+
+          <form id="form-add-player" class="add-player-form">
+            <input id="input-player-name" class="text-input host-only" type="text" maxlength="12" placeholder="輸入球員姓名（按 Enter 新增）" />
+            <button class="btn-primary host-only" type="submit">新增</button>
+          </form>
+
+          <div id="players-list"></div>
+        </div>
+
+        <div class="card card-pad">
+          <div style="font-size:11px;font-weight:700;color:var(--slate-400);letter-spacing:0.5px;">資料管理</div>
+          <div class="danger-grid">
+            <button id="btn-regenerate-all" class="btn-warn-outline host-only" type="button">重產全部場次</button>
+            <button id="btn-reset-data" class="btn-danger-outline host-only" type="button">重置所有資料</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button data-tab="schedule" class="nav-btn active" type="button">
+        <div class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <span>場次表</span>
+      </button>
+
+      <button data-tab="standings" class="nav-btn" type="button">
+        <div class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+        </div>
+        <span>成績統計</span>
+      </button>
+
+      <button data-tab="settings" class="nav-btn" type="button">
+        <div class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+          </svg>
+        </div>
+        <span>設定與名單</span>
+      </button>
+    </nav>
+
+    <!-- Score Modal -->
+    <div id="modal-score" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div id="modal-score-subtitle" class="modal-kicker">第 1 場｜第 1 輪｜場地 1</div>
+            <h3 class="modal-title">輸入對戰比分</h3>
+          </div>
+          <button id="btn-close-score-modal" class="close-btn" type="button" aria-label="關閉">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="score-grid">
+          <div class="score-panel a">
+            <span class="team-tag">A 隊</span>
+            <div id="modal-team-a" class="score-team-name">甲 / 乙</div>
+            <input id="input-score-a" class="score-input" type="number" min="0" max="99" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="vs-label">VS</div>
+          <div class="score-panel b">
+            <span class="team-tag">B 隊</span>
+            <div id="modal-team-b" class="score-team-name">丙 / 丁</div>
+            <input id="input-score-b" class="score-input" type="number" min="0" max="99" inputmode="numeric" placeholder="0" />
+          </div>
+        </div>
+
+        <div id="modal-score-error" class="modal-error hidden"></div>
+
+        <div class="modal-actions">
+          <button id="btn-revert-pending" class="btn-secondary host-only" type="button">重設未完成</button>
+          <button id="btn-save-score" class="btn-flex-primary" type="button">儲存並完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="modal-confirm" class="modal-backdrop hidden">
+      <div class="modal-sheet" style="max-width:320px;">
+        <h3 id="confirm-title" class="modal-title" style="font-size:16px;">確認操作</h3>
+        <p id="confirm-message" style="font-size:12px;color:var(--slate-500);margin:8px 0 18px;line-height:1.5;">確定要執行嗎？</p>
+        <div class="modal-actions">
+          <button id="btn-confirm-cancel" class="btn-secondary" style="flex:1;" type="button">取消</button>
+          <button id="btn-confirm-ok" class="btn-flex-danger" type="button">確定執行</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast">已更新</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         Firebase Realtime Database Config
+         ========================================= */
+      const firebaseConfig = {
+        apiKey: "AIzaSyCtSS26eD1O2z32LLJVPSGV8id0nmlTaZg",
+        authDomain: "playball-3a259.firebaseapp.com",
+        databaseURL: "https://playball-3a259-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "playball-3a259",
+        storageBucket: "playball-3a259.firebasestorage.app",
+        messagingSenderId: "1077579987015",
+        appId: "1:1077579987015:web:5a3972a0eab27cd9b81962",
+        measurementId: "G-GZ5MKTVX7K"
+      };
+
+      const STORAGE_KEY = 'doubles_scheduler_firebase_v1';
+      const ROOM_KEY = 'doubles_scheduler_last_room';
+
+      const DEFAULT_PLAYERS = [
+        { id: 'p1', name: '小明', active: true },
+        { id: 'p2', name: '阿華', active: true },
+        { id: 'p3', name: '大雄', active: true },
+        { id: 'p4', name: '靜香', active: true },
+        { id: 'p5', name: '胖虎', active: true },
+        { id: 'p6', name: '小夫', active: true },
+        { id: 'p7', name: '美美', active: true },
+        { id: 'p8', name: '建國', active: true },
+        { id: 'p9', name: '雅婷', active: true },
+        { id: 'p10', name: '志明', active: true },
+        { id: 'p11', name: '春嬌', active: true },
+        { id: 'p12', name: '冠宇', active: true },
+      ];
+
+      let db = null;
+      let roomRef = null;
+      let currentRoomId = '8888';
+      let isOnline = false;
+      let isApplyingRemote = false;
+
+      let state = {
+        settings: {
+          courts: 2,
+          totalDuration: 60,
+          matchDuration: 8,
+        },
+        players: [],
+        matches: [],
+        activeTab: 'schedule',
+        filter: 'all',
+        role: 'host', // 'host' | 'player'
+      };
+
+      let currentScoreMatchId = null;
+      let confirmCallback = null;
+      let toastTimer = null;
+      let timerInterval = null;
+
+      /* =========================================
+         Utilities
+         ========================================= */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      function setSyncStatus(mode, text) {
+        const badge = document.getElementById('sync-status-badge');
+        const label = document.getElementById('sync-status-text');
+        badge.classList.remove('online', 'offline', 'connecting');
+        badge.classList.add(mode);
+        label.textContent = text;
+        isOnline = mode === 'online';
+      }
+
+      function playTimerBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function getPlayerName(id) {
+        const p = state.players.find(x => x.id === id);
+        return p ? p.name : '已移除';
+      }
+
+      function buildSerializablePayload() {
+        return {
+          settings: {
+            courts: state.settings.courts,
+            totalDuration: state.settings.totalDuration,
+            matchDuration: state.settings.matchDuration,
+          },
+          players: state.players,
+          matches: state.matches.map(m => ({
+            id: m.id,
+            matchNumber: m.matchNumber || 1,
+            round: m.round,
+            court: m.court,
+            teamA: m.teamA,
+            teamB: m.teamB,
+            status: m.status,
+            scoreA: m.scoreA === undefined ? null : m.scoreA,
+            scoreB: m.scoreB === undefined ? null : m.scoreB,
+            timerRemaining: m.timerRemaining,
+            timerRunning: false,
+          })),
+          updatedAt: Date.now(),
+        };
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        } catch (e) {}
+      }
+
+      function persistState() {
+        saveLocal();
+        if (roomRef && !isApplyingRemote) {
+          roomRef.set(buildSerializablePayload()).catch(() => {
+            setSyncStatus('offline', '單機離線');
+            showToast('雲端寫入失敗，已暫存於本機');
+          });
+        }
+      }
+
+      function loadLocalFallback() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            applyPayload(parsed);
+            return true;
+          }
+        } catch (e) {}
+        state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+        recalculatePendingMatches({ silent: true, skipPersist: true });
+        saveLocal();
+        return false;
+      }
+
+      function applyPayload(data) {
+        if (!data) return;
+        state.settings = {
+          courts: Math.max(1, parseInt(data.settings && data.settings.courts, 10) || 2),
+          totalDuration: Math.max(1, parseInt(data.settings && data.settings.totalDuration, 10) || 60),
+          matchDuration: Math.max(1, parseInt(data.settings && data.settings.matchDuration, 10) || 8),
+        };
+        state.players = Array.isArray(data.players) && data.players.length > 0
+          ? data.players
+          : JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+        state.matches = Array.isArray(data.matches) ? data.matches : [];
+        state.matches.forEach((m, idx) => {
+          if (!m.matchNumber) m.matchNumber = idx + 1;
+          if (typeof m.scoreA === 'undefined') m.scoreA = null;
+          if (typeof m.scoreB === 'undefined') m.scoreB = null;
+          if (typeof m.timerRemaining !== 'number') m.timerRemaining = state.settings.matchDuration * 60;
+          if (typeof m.timerRunning !== 'boolean') m.timerRunning = false;
+        });
+      }
+
+      /* =========================================
+         Firebase Initialization & Room Sync
+         ========================================= */
+      function initFirebase() {
+        try {
+          if (typeof firebase === 'undefined') {
+            setSyncStatus('offline', '單機離線');
+            return;
+          }
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          db = firebase.database();
+        } catch (e) {
+          db = null;
+          setSyncStatus('offline', '單機離線');
+        }
+      }
+
+      function connectToRoom(roomId) {
+        const cleanId = String(roomId || '').trim().replace(/[.#$\[\]\/]/g, '');
+        if (!cleanId) {
+          if (roomRef) {
+            roomRef.off();
+            roomRef = null;
+          }
+          setSyncStatus('offline', '單機離線');
+          showToast('未輸入房號，已切換為單機離線模式');
+          return;
+        }
+
+        currentRoomId = cleanId;
+        document.getElementById('input-room-id').value = cleanId;
+        try { localStorage.setItem(ROOM_KEY, cleanId); } catch (e) {}
+
+        if (!db) {
+          setSyncStatus('offline', '單機離線');
+          showToast('Firebase 未載入，已回退單機模式');
+          return;
+        }
+
+        if (roomRef) {
+          roomRef.off();
+        }
+
+        setSyncStatus('connecting', '連線中...');
+        roomRef = db.ref('rooms/' + cleanId);
+
+        roomRef.on('value', (snapshot) => {
+          setSyncStatus('online', '已同步 #' + cleanId);
+          if (snapshot.exists()) {
+            isApplyingRemote = true;
+            // Preserve local running timers when remote updates arrive
+            const runningMap = {};
+            state.matches.forEach(m => {
+              if (m.timerRunning) runningMap[m.id] = { remaining: m.timerRemaining, running: true };
+            });
+
+            applyPayload(snapshot.val());
+
+            state.matches.forEach(m => {
+              if (m.status === 'in_progress' && runningMap[m.id]) {
+                m.timerRemaining = runningMap[m.id].remaining;
+                m.timerRunning = true;
+              }
+            });
+
+            saveLocal();
+            renderAll();
+            isApplyingRemote = false;
+          } else {
+            // Initialize new room with current state
+            if (state.players.length === 0) {
+              state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+              recalculatePendingMatches({ silent: true, skipPersist: true });
+            }
+            persistState();
+            showToast('已建立新房號 #' + cleanId + ' 並同步資料');
+          }
+        }, () => {
+          setSyncStatus('offline', '單機離線');
+          showToast('無法連線至雲端資料庫，已自動回退單機模式');
+        });
+      }
+
+      /* =========================================
+         Dynamic Fair Scheduling Algorithm
+         ========================================= */
+      function recalculatePendingMatches(options) {
+        const opts = options || {};
+        const forceClearAll = Boolean(opts.forceClearAll);
+        const silent = Boolean(opts.silent);
+        const skipPersist = Boolean(opts.skipPersist);
+
+        const activePlayers = state.players.filter(p => p.active);
+        const requestedCourts = Math.max(1, state.settings.courts);
+        const maxCourtsByPlayers = Math.floor(activePlayers.length / 4);
+        const effectiveCourts = Math.min(requestedCourts, maxCourtsByPlayers);
+        const matchDuration = Math.max(1, state.settings.matchDuration);
+        const totalRounds = Math.max(1, Math.floor(state.settings.totalDuration / matchDuration));
+        const defaultSec = matchDuration * 60;
+
+        const lockedMatches = forceClearAll
+          ? []
+          : state.matches.filter(m => m.status === 'in_progress' || m.status === 'completed');
+
+        if (activePlayers.length < 4 || effectiveCourts < 1) {
+          state.matches = lockedMatches.slice().sort((a, b) => a.round - b.round || a.court - b.court);
+          if (!skipPersist) persistState();
+          renderAll();
+          if (!silent) showToast('目前上場人數 ' + activePlayers.length + ' 人，不足 4 人無法開賽');
+          return;
+        }
+
+        const lockedSlotMap = new Map();
+        const lockedPlayersByRound = {};
+        let nextMatchNumber = 1;
+
+        lockedMatches.forEach(m => {
+          lockedSlotMap.set(m.round + '-' + m.court, m);
+          if (!lockedPlayersByRound[m.round]) lockedPlayersByRound[m.round] = new Set();
+          m.teamA.concat(m.teamB).forEach(id => lockedPlayersByRound[m.round].add(id));
+          if ((m.matchNumber || 0) >= nextMatchNumber) nextMatchNumber = m.matchNumber + 1;
+        });
+
+        const playCount = {};
+        const lastRoundPlayed = {};
+        const partnerCount = {};
+        const opponentCount = {};
+        const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+
+        activePlayers.forEach(p => {
+          playCount[p.id] = 0;
+          lastRoundPlayed[p.id] = -99;
+        });
+
+        function addMatchToStats(m) {
+          m.teamA.concat(m.teamB).forEach(id => {
+            playCount[id] = (playCount[id] || 0) + 1;
+            if (m.round > (lastRoundPlayed[id] ?? -99)) lastRoundPlayed[id] = m.round;
+          });
+          const pA = pairKey(m.teamA[0], m.teamA[1]);
+          const pB = pairKey(m.teamB[0], m.teamB[1]);
+          partnerCount[pA] = (partnerCount[pA] || 0) + 1;
+          partnerCount[pB] = (partnerCount[pB] || 0) + 1;
+          m.teamA.forEach(a => {
+            m.teamB.forEach(b => {
+              const ok = pairKey(a, b);
+              opponentCount[ok] = (opponentCount[ok] || 0) + 1;
+            });
+          });
+        }
+
+        lockedMatches.forEach(addMatchToStats);
+
+        function pickBestSplit(four) {
+          const splits = [
+            { teamA: [four[0], four[1]], teamB: [four[2], four[3]] },
+            { teamA: [four[0], four[2]], teamB: [four[1], four[3]] },
+            { teamA: [four[0], four[3]], teamB: [four[1], four[2]] },
+          ];
+          let best = splits[0];
+          let bestPenalty = Infinity;
+          for (let i = 0; i < splits.length; i++) {
+            const s = splits[i];
+            const pA = partnerCount[pairKey(s.teamA[0], s.teamA[1])] || 0;
+            const pB = partnerCount[pairKey(s.teamB[0], s.teamB[1])] || 0;
+            let opp = 0;
+            s.teamA.forEach(a => s.teamB.forEach(b => { opp += opponentCount[pairKey(a, b)] || 0; }));
+            const penalty = (pA + pB) * 100 + opp * 20 + Math.random() * 0.4;
+            if (penalty < bestPenalty) {
+              bestPenalty = penalty;
+              best = s;
+            }
+          }
+          return best;
+        }
+
+        const generated = lockedMatches.slice();
+        let createdCount = 0;
+
+        for (let r = 1; r <= totalRounds; r++) {
+          if (!lockedPlayersByRound[r]) lockedPlayersByRound[r] = new Set();
+          const usedInRound = lockedPlayersByRound[r];
+
+          for (let c = 1; c <= effectiveCourts; c++) {
+            if (lockedSlotMap.has(r + '-' + c)) continue;
+            const available = activePlayers.map(p => p.id).filter(id => !usedInRound.has(id));
+            if (available.length < 4) break;
+
+            available.sort((a, b) => {
+              const scoreA = (playCount[a] || 0) * 100 + (lastRoundPlayed[a] === r - 1 ? 25 : 0) + Math.random() * 1.5;
+              const scoreB = (playCount[b] || 0) * 100 + (lastRoundPlayed[b] === r - 1 ? 25 : 0) + Math.random() * 1.5;
+              return scoreA - scoreB;
+            });
+
+            const pool = available.slice(0, Math.min(available.length, 8));
+            let chosenSplit = null;
+            let chosenFour = null;
+            let lowestPenalty = Infinity;
+
+            for (let i = 0; i < pool.length - 3; i++) {
+              for (let j = i + 1; j < pool.length - 2; j++) {
+                for (let k = j + 1; k < pool.length - 1; k++) {
+                  for (let l = k + 1; l < pool.length; l++) {
+                    const four = [pool[i], pool[j], pool[k], pool[l]];
+                    const plays = four.map(id => playCount[id] || 0);
+                    const spread = Math.max.apply(null, plays) - Math.min.apply(null, plays);
+                    const sumPlays = plays.reduce((a, b) => a + b, 0);
+                    const consec = four.reduce((acc, id) => acc + (lastRoundPlayed[id] === r - 1 ? 1 : 0), 0);
+                    const split = pickBestSplit(four);
+
+                    const pA = partnerCount[pairKey(split.teamA[0], split.teamA[1])] || 0;
+                    const pB = partnerCount[pairKey(split.teamB[0], split.teamB[1])] || 0;
+                    let opp = 0;
+                    split.teamA.forEach(a => split.teamB.forEach(b => { opp += opponentCount[pairKey(a, b)] || 0; }));
+
+                    const totalPenalty = (pA + pB) * 100 + opp * 20 + spread * 55 + sumPlays * 120 + consec * 18 + Math.random() * 0.4;
+                    if (totalPenalty < lowestPenalty) {
+                      lowestPenalty = totalPenalty;
+                      chosenSplit = split;
+                      chosenFour = four;
+                    }
+                  }
+                }
+              }
+            }
+
+            if (chosenSplit && chosenFour) {
+              const newMatch = {
+                id: 'm_' + r + '_' + c + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                matchNumber: nextMatchNumber++,
+                round: r,
+                court: c,
+                teamA: chosenSplit.teamA,
+                teamB: chosenSplit.teamB,
+                status: 'pending',
+                scoreA: null,
+                scoreB: null,
+                timerRemaining: defaultSec,
+                timerRunning: false,
+              };
+              generated.push(newMatch);
+              chosenFour.forEach(id => usedInRound.add(id));
+              addMatchToStats(newMatch);
+              createdCount++;
+            }
+          }
+        }
+
+        state.matches = generated.sort((a, b) => a.round - b.round || a.court - b.court);
+        if (!skipPersist) persistState();
+        renderAll();
+
+        if (!silent) {
+          if (requestedCourts > maxCourtsByPlayers) {
+            showToast('目前上場 ' + activePlayers.length + ' 人，最多同時開 ' + maxCourtsByPlayers + ' 面場地');
+          } else {
+            showToast('已重排 ' + createdCount + ' 場未完成賽程' + (isOnline ? '並同步雲端' : ''));
+          }
+        }
+      }
+
+      /* =========================================
+         Standings
+         ========================================= */
+      function computeStandings() {
+        const map = {};
+        state.players.forEach(p => {
+          map[p.id] = { id: p.id, name: p.name, active: p.active, wins: 0, losses: 0, draws: 0, total: 0, pointsFor: 0, pointsAgainst: 0 };
+        });
+
+        state.matches.forEach(m => {
+          if (m.status !== 'completed') return;
+          const sA = Number(m.scoreA) || 0;
+          const sB = Number(m.scoreB) || 0;
+          m.teamA.forEach(id => {
+            if (!map[id]) return;
+            map[id].total++; map[id].pointsFor += sA; map[id].pointsAgainst += sB;
+            if (sA > sB) map[id].wins++; else if (sA < sB) map[id].losses++; else map[id].draws++;
+          });
+          m.teamB.forEach(id => {
+            if (!map[id]) return;
+            map[id].total++; map[id].pointsFor += sB; map[id].pointsAgainst += sA;
+            if (sB > sA) map[id].wins++; else if (sB < sA) map[id].losses++; else map[id].draws++;
+          });
+        });
+
+        const list = Object.keys(map).map(k => {
+          const item = map[k];
+          item.winRate = item.total > 0 ? (item.wins / item.total) * 100 : 0;
+          item.diff = item.pointsFor - item.pointsAgainst;
+          return item;
+        });
+
+        list.sort((a, b) => {
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+          if (b.total !== a.total) return b.total - a.total;
+          if (b.diff !== a.diff) return b.diff - a.diff;
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        });
+        return list;
+      }
+
+      /* =========================================
+         Rendering
+         ========================================= */
+      function applyRoleUI() {
+        const isHost = state.role === 'host';
+        const btn = document.getElementById('btn-role-toggle');
+        btn.textContent = isHost ? '場控模式' : '球友模式';
+        btn.classList.toggle('player', !isHost);
+        document.getElementById('role-banner').classList.toggle('hidden', isHost);
+
+        document.querySelectorAll('.host-only').forEach(el => {
+          el.disabled = !isHost;
+        });
+      }
+
+      function renderHeader() {
+        const activeCount = state.players.filter(p => p.active).length;
+        const maxCourtsByPlayers = Math.floor(activeCount / 4);
+        const effectiveCourts = Math.min(state.settings.courts, maxCourtsByPlayers);
+        const estRounds = Math.max(1, Math.floor(state.settings.totalDuration / state.settings.matchDuration));
+        const estTotal = estRounds * Math.max(0, effectiveCourts);
+
+        document.getElementById('header-subtitle').textContent =
+          state.settings.courts + ' 場地 · ' + state.settings.totalDuration + ' 分鐘 · 每場 ' + state.settings.matchDuration + ' 分';
+
+        const completed = state.matches.filter(m => m.status === 'completed').length;
+        document.getElementById('header-progress-badge').textContent = completed + ' / ' + state.matches.length + ' 場';
+        document.getElementById('val-quick-courts').textContent = state.settings.courts;
+        document.getElementById('quick-summary-text').textContent =
+          state.settings.totalDuration + '分 · ' + state.settings.matchDuration + '分/場 · 預估' + estTotal + '場';
+        document.getElementById('live-status-bar').textContent =
+          '上場 ' + activeCount + ' 人｜場地 ' + effectiveCourts + ' 面｜共 ' + estRounds + ' 輪｜' + state.matches.length + ' 場';
+
+        document.getElementById('warning-players').classList.toggle('hidden', activeCount >= 4);
+
+        const courtWarn = document.getElementById('warning-court-cap');
+        if (activeCount >= 4 && state.settings.courts > maxCourtsByPlayers) {
+          document.getElementById('warning-court-cap-text').textContent =
+            '目前上場人數 ' + activeCount + ' 人，最多只能同時開 ' + maxCourtsByPlayers + ' 個場地（每場需 4 人）';
+          courtWarn.classList.remove('hidden');
+        } else {
+          courtWarn.classList.add('hidden');
+        }
+      }
+
+      function renderFilters() {
+        document.getElementById('count-all').textContent = state.matches.length;
+        document.getElementById('count-pending').textContent = state.matches.filter(m => m.status === 'pending').length;
+        document.getElementById('count-in_progress').textContent = state.matches.filter(m => m.status === 'in_progress').length;
+        document.getElementById('count-completed').textContent = state.matches.filter(m => m.status === 'completed').length;
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.filter === state.filter);
+        });
+      }
+
+      function renderSchedule() {
+        const container = document.getElementById('schedule-container');
+        const empty = document.getElementById('schedule-empty');
+        const filtered = state.filter === 'all' ? state.matches : state.matches.filter(m => m.status === state.filter);
+
+        if (filtered.length === 0) {
+          container.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        const byRound = {};
+        filtered.forEach(m => {
+          if (!byRound[m.round]) byRound[m.round] = [];
+          byRound[m.round].push(m);
+        });
+
+        const rounds = Object.keys(byRound).map(Number).sort((a, b) => a - b);
+        container.innerHTML = rounds.map(r => {
+          const cardsHtml = byRound[r].map(m => {
+            const teamANames = escapeHtml(getPlayerName(m.teamA[0]) + ' / ' + getPlayerName(m.teamA[1]));
+            const teamBNames = escapeHtml(getPlayerName(m.teamB[0]) + ' / ' + getPlayerName(m.teamB[1]));
+            const aWon = m.status === 'completed' && m.scoreA > m.scoreB;
+            const bWon = m.status === 'completed' && m.scoreB > m.scoreA;
+
+            let cardClass = 'match-card';
+            let badgeHtml = '';
+            let actionHtml = '';
+
+            if (m.status === 'pending') {
+              badgeHtml = '<span class="status-badge pending">未完成</span>';
+              actionHtml = '<button type="button" class="btn-start-match" data-action="start" data-id="' + m.id + '">點選開始比賽（轉為進行中）</button>';
+            } else if (m.status === 'in_progress') {
+              const isDone = m.timerRemaining <= 0;
+              cardClass += isDone ? ' in-progress timer-done' : ' in-progress';
+              badgeHtml = '<span class="status-badge in-progress"><span class="pulse-dot"></span>進行中</span>';
+              const playIcon = m.timerRunning
+                ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"></rect><rect x="14" y="5" width="4" height="14"></rect></svg>'
+                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>';
+              actionHtml =
+                '<div class="match-actions-live">' +
+                  '<div class="timer-group">' +
+                    '<span id="timer-display-' + m.id + '" class="timer-display ' + (isDone ? 'done' : '') + '">' + (isDone ? '時間到!' : formatTime(m.timerRemaining)) + '</span>' +
+                    '<button type="button" class="icon-btn ' + (m.timerRunning ? 'pause' : 'play') + '" data-action="toggle-timer" data-id="' + m.id + '">' + playIcon + '</button>' +
+                    '<button type="button" class="icon-btn" data-action="reset-timer" data-id="' + m.id + '">' +
+                      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>' +
+                    '</button>' +
+                  '</div>' +
+                  '<button type="button" class="btn-score-entry" data-action="score" data-id="' + m.id + '">輸入比分</button>' +
+                '</div>';
+            } else {
+              cardClass += ' completed';
+              badgeHtml = '<span class="edit-hint">點選修改</span><span class="status-badge completed">已完成</span>';
+            }
+
+            return (
+              '<div class="' + cardClass + '" ' + (m.status === 'completed' ? 'data-action="score" data-id="' + m.id + '"' : '') + '>' +
+                '<div class="match-meta">' +
+                  '<span class="meta-tag">第 ' + (m.matchNumber || '-') + ' 場｜第 ' + m.round + ' 輪｜場地 ' + m.court + '</span>' +
+                  '<div style="display:flex;align-items:center;">' + badgeHtml + '</div>' +
+                '</div>' +
+                '<div class="match-teams">' +
+                  '<div class="team-box ' + (aWon ? 'won' : '') + '">' +
+                    '<div class="team-names">' + teamANames + '</div>' +
+                    (m.status === 'completed' ? '<div class="team-score">' + m.scoreA + (aWon ? '<span class="win-pill">勝</span>' : '') + '</div>' : '') +
+                  '</div>' +
+                  '<div class="vs-label">VS</div>' +
+                  '<div class="team-box ' + (bWon ? 'won' : '') + '">' +
+                    '<div class="team-names">' + teamBNames + '</div>' +
+                    (m.status === 'completed' ? '<div class="team-score">' + m.scoreB + (bWon ? '<span class="win-pill">勝</span>' : '') + '</div>' : '') +
+                  '</div>' +
+                '</div>' +
+                actionHtml +
+              '</div>'
+            );
+          }).join('');
+
+          const startMin = (r - 1) * state.settings.matchDuration;
+          const endMin = r * state.settings.matchDuration;
+          const courtNums = byRound[r].map(m => m.court);
+          const minCourt = Math.min.apply(null, courtNums);
+          const maxCourt = Math.max.apply(null, courtNums);
+          const courtRangeLabel = minCourt === maxCourt ? ' (場地 ' + minCourt + ')' : ' (場地 ' + minCourt + ' ~ ' + maxCourt + ')';
+          return (
+            '<div>' +
+              '<div class="round-header">' +
+                '<span class="round-bar"></span>' +
+                '<span class="round-title">第 ' + r + ' 輪' + courtRangeLabel + '</span>' +
+                '<span class="round-time">預估 ' + startMin + '–' + endMin + ' 分鐘</span>' +
+              '</div>' +
+              '<div class="round-matches">' + cardsHtml + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderStandings() {
+        const list = computeStandings();
+        const completed = state.matches.filter(m => m.status === 'completed').length;
+        const totalGames = list.reduce((sum, x) => sum + x.total, 0);
+        document.getElementById('stat-completed').textContent = completed;
+        document.getElementById('stat-players').textContent = list.length;
+        document.getElementById('stat-avg-games').textContent = list.length > 0 ? (totalGames / list.length).toFixed(1) : '0';
+
+        const tbody = document.getElementById('standings-tbody');
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:28px;color:var(--slate-400);">尚無球員資料</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((p, idx) => {
+          const rank = idx + 1;
+          let rankClass = 'rank-badge';
+          if (p.total > 0 && rank <= 3) rankClass += ' rank-' + rank;
+          const diffText = p.diff > 0 ? '+' + p.diff : String(p.diff);
+          const diffClass = p.diff > 0 ? 'diff-pos' : p.diff < 0 ? 'diff-neg' : 'diff-zero';
+          return (
+            '<tr class="' + (p.active ? '' : 'paused-row') + '">' +
+              '<td class="text-center"><span class="' + rankClass + '">' + rank + '</span></td>' +
+              '<td style="font-weight:700;color:var(--slate-800);">' + escapeHtml(p.name) + (!p.active ? '<span class="paused-chip">暫休</span>' : '') + '</td>' +
+              '<td class="text-center" style="font-weight:700;color:var(--slate-700);">' + p.wins + '-' + p.losses + '</td>' +
+              '<td class="text-center" style="color:var(--slate-600);">' + p.total + '</td>' +
+              '<td class="text-right" style="font-weight:600;">' + p.winRate.toFixed(0) + '%</td>' +
+              '<td class="text-right ' + diffClass + '" style="padding-right:12px;">' + diffText + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderSettings() {
+        document.getElementById('val-courts').textContent = state.settings.courts;
+        document.getElementById('input-total-duration').value = state.settings.totalDuration;
+        document.getElementById('val-match-duration').textContent = state.settings.matchDuration;
+        const estRounds = Math.max(1, Math.floor(state.settings.totalDuration / state.settings.matchDuration));
+        document.getElementById('est-rounds').textContent = estRounds;
+        document.getElementById('est-matches').textContent = estRounds * state.settings.courts;
+
+        const activeCount = state.players.filter(p => p.active).length;
+        document.getElementById('players-count-label').textContent = activeCount + ' 人上場 / ' + (state.players.length - activeCount) + ' 人暫休';
+
+        const listEl = document.getElementById('players-list');
+        const isHost = state.role === 'host';
+        listEl.innerHTML = state.players.map(p => (
+          '<div class="player-row">' +
+            '<div class="player-info">' +
+              '<div class="avatar ' + (p.active ? '' : 'paused') + '">' + escapeHtml(p.name.slice(0, 1)) + '</div>' +
+              '<div class="player-name ' + (p.active ? '' : 'paused') + '">' + escapeHtml(p.name) + '</div>' +
+            '</div>' +
+            '<div class="player-actions">' +
+              '<button type="button" class="toggle-active-btn host-only ' + (p.active ? 'active' : 'paused') + '" data-action="toggle-player" data-id="' + p.id + '" ' + (isHost ? '' : 'disabled') + '>' + (p.active ? '上場' : '暫休') + '</button>' +
+              '<button type="button" class="btn-del-player host-only" data-action="remove-player" data-id="' + p.id + '" ' + (isHost ? '' : 'disabled') + ' aria-label="移除">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        )).join('');
+      }
+
+      function renderAll() {
+        applyRoleUI();
+        renderHeader();
+        renderFilters();
+        renderSchedule();
+        renderStandings();
+        renderSettings();
+      }
+
+      /* =========================================
+         Timers & Modals
+         ========================================= */
+      function tickTimers() {
+        let shouldRerender = false;
+        state.matches.forEach(m => {
+          if (m.status === 'in_progress' && m.timerRunning) {
+            m.timerRemaining -= 1;
+            if (m.timerRemaining <= 0) {
+              m.timerRemaining = 0;
+              m.timerRunning = false;
+              playTimerBeep();
+              showToast('第 ' + m.matchNumber + ' 場（場地 ' + m.court + '）時間到！');
+              shouldRerender = true;
+            } else {
+              const el = document.getElementById('timer-display-' + m.id);
+              if (el) el.textContent = formatTime(m.timerRemaining);
+            }
+          }
+        });
+        if (shouldRerender) renderSchedule();
+      }
+
+      function openScoreModal(id) {
+        const m = state.matches.find(x => x.id === id);
+        if (!m) return;
+        currentScoreMatchId = id;
+        document.getElementById('modal-score-subtitle').textContent =
+          '第 ' + (m.matchNumber || '-') + ' 場｜第 ' + m.round + ' 輪｜場地 ' + m.court;
+        document.getElementById('modal-team-a').textContent = getPlayerName(m.teamA[0]) + ' / ' + getPlayerName(m.teamA[1]);
+        document.getElementById('modal-team-b').textContent = getPlayerName(m.teamB[0]) + ' / ' + getPlayerName(m.teamB[1]);
+        document.getElementById('input-score-a').value = m.scoreA !== null ? m.scoreA : '';
+        document.getElementById('input-score-b').value = m.scoreB !== null ? m.scoreB : '';
+        document.getElementById('modal-score-error').classList.add('hidden');
+        document.getElementById('modal-score').classList.remove('hidden');
+        applyRoleUI();
+      }
+
+      function closeScoreModal() {
+        document.getElementById('modal-score').classList.add('hidden');
+        currentScoreMatchId = null;
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('modal-confirm').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function requireHost() {
+        if (state.role !== 'host') {
+          showToast('球友模式下已鎖定此操作，請切換回「場控模式」');
+          return false;
+        }
+        return true;
+      }
+
+      function changeCourts(delta) {
+        if (!requireHost()) return;
+        const next = state.settings.courts + delta;
+        if (next < 1 || next > 12) return;
+        state.settings.courts = next;
+        recalculatePendingMatches();
+      }
+
+      /* =========================================
+         Events
+         ========================================= */
+      document.getElementById('btn-connect-room').addEventListener('click', () => {
+        connectToRoom(document.getElementById('input-room-id').value);
+      });
+
+      document.getElementById('btn-role-toggle').addEventListener('click', () => {
+        state.role = state.role === 'host' ? 'player' : 'host';
+        applyRoleUI();
+        renderSettings();
+        showToast(state.role === 'host' ? '已切換為「場控模式」' : '已切換為「球友模式」');
+      });
+
+      document.getElementById('schedule-container').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.dataset.action;
+        const id = target.dataset.id;
+        const m = state.matches.find(x => x.id === id);
+        if (!m) return;
+
+        if (action === 'start') {
+          m.status = 'in_progress';
+          m.timerRemaining = state.settings.matchDuration * 60;
+          m.timerRunning = false;
+          persistState();
+          renderAll();
+          showToast('第 ' + m.matchNumber + ' 場已開始！');
+        } else if (action === 'toggle-timer') {
+          if (m.timerRemaining <= 0) m.timerRemaining = state.settings.matchDuration * 60;
+          m.timerRunning = !m.timerRunning;
+          renderSchedule();
+        } else if (action === 'reset-timer') {
+          m.timerRunning = false;
+          m.timerRemaining = state.settings.matchDuration * 60;
+          renderSchedule();
+        } else if (action === 'score') {
+          openScoreModal(id);
+        }
+      });
+
+      document.getElementById('players-list').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target || !requireHost()) return;
+        const action = target.dataset.action;
+        const id = target.dataset.id;
+        const p = state.players.find(x => x.id === id);
+        if (!p) return;
+
+        if (action === 'toggle-player') {
+          p.active = !p.active;
+          recalculatePendingMatches({ silent: true });
+          showToast(p.name + ' 已切換為「' + (p.active ? '上場' : '暫休') + '」');
+        } else if (action === 'remove-player') {
+          openConfirm('移除球員', '確定要移除「' + p.name + '」嗎？未完成場次將自動重排。', () => {
+            state.players = state.players.filter(x => x.id !== id);
+            recalculatePendingMatches();
+          });
+        }
+      });
+
+      document.getElementById('form-add-player').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!requireHost()) return;
+        const input = document.getElementById('input-player-name');
+        const name = input.value.trim();
+        if (!name) return;
+        if (state.players.some(p => p.name === name)) {
+          showToast('已有相同姓名的球員！');
+          return;
+        }
+        state.players.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: name, active: true });
+        input.value = '';
+        recalculatePendingMatches({ silent: true });
+        showToast('已新增 ' + name + ' 並重排賽程');
+      });
+
+      document.getElementById('btn-quick-court-dec').addEventListener('click', () => changeCourts(-1));
+      document.getElementById('btn-quick-court-inc').addEventListener('click', () => changeCourts(1));
+      document.getElementById('btn-court-dec').addEventListener('click', () => changeCourts(-1));
+      document.getElementById('btn-court-inc').addEventListener('click', () => changeCourts(1));
+      document.getElementById('btn-quick-recalc').addEventListener('click', () => { if (requireHost()) recalculatePendingMatches(); });
+      document.getElementById('btn-recalc-pending').addEventListener('click', () => { if (requireHost()) recalculatePendingMatches(); });
+
+      document.getElementById('btn-total-dec').addEventListener('click', () => {
+        if (!requireHost()) return;
+        state.settings.totalDuration = Math.max(state.settings.matchDuration, state.settings.totalDuration - 10);
+        recalculatePendingMatches();
+      });
+      document.getElementById('btn-total-inc').addEventListener('click', () => {
+        if (!requireHost()) return;
+        state.settings.totalDuration = Math.min(600, state.settings.totalDuration + 10);
+        recalculatePendingMatches();
+      });
+      document.getElementById('input-total-duration').addEventListener('change', (e) => {
+        if (!requireHost()) return;
+        const v = parseInt(e.target.value, 10);
+        if (!isNaN(v) && v >= 1) {
+          state.settings.totalDuration = Math.min(600, v);
+          recalculatePendingMatches();
+        }
+      });
+
+      document.getElementById('btn-match-dec').addEventListener('click', () => {
+        if (!requireHost() || state.settings.matchDuration <= 3) return;
+        state.settings.matchDuration -= 1;
+        recalculatePendingMatches();
+      });
+      document.getElementById('btn-match-inc').addEventListener('click', () => {
+        if (!requireHost() || state.settings.matchDuration >= 60) return;
+        state.settings.matchDuration += 1;
+        recalculatePendingMatches();
+      });
+
+      document.getElementById('btn-close-score-modal').addEventListener('click', closeScoreModal);
+      document.getElementById('btn-save-score').addEventListener('click', () => {
+        const sA = document.getElementById('input-score-a').value;
+        const sB = document.getElementById('input-score-b').value;
+        const err = document.getElementById('modal-score-error');
+        if (sA === '' || sB === '' || Number(sA) < 0 || Number(sB) < 0) {
+          err.textContent = '請輸入有效的兩隊比分（0 或以上）';
+          err.classList.remove('hidden');
+          return;
+        }
+        const m = state.matches.find(x => x.id === currentScoreMatchId);
+        if (!m) return;
+        m.scoreA = parseInt(sA, 10);
+        m.scoreB = parseInt(sB, 10);
+        m.status = 'completed';
+        m.timerRunning = false;
+        persistState();
+        closeScoreModal();
+        renderAll();
+        showToast('比分已儲存' + (isOnline ? '並即時同步！' : '！'));
+      });
+
+      document.getElementById('btn-revert-pending').addEventListener('click', () => {
+        if (!requireHost()) return;
+        const m = state.matches.find(x => x.id === currentScoreMatchId);
+        if (!m) return;
+        m.status = 'pending';
+        m.scoreA = null;
+        m.scoreB = null;
+        m.timerRunning = false;
+        m.timerRemaining = state.settings.matchDuration * 60;
+        persistState();
+        closeScoreModal();
+        renderAll();
+        showToast('已重設為未完成狀態');
+      });
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+
+      document.getElementById('btn-regenerate-all').addEventListener('click', () => {
+        if (!requireHost()) return;
+        openConfirm('重產全部場次', '這將清除所有場次（含進行中與已完成）並重新排點，確定執行嗎？', () => {
+          recalculatePendingMatches({ forceClearAll: true });
+        });
+      });
+
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        if (!requireHost()) return;
+        openConfirm('重置所有資料', '這將清除所有對戰紀錄並恢復預設名單與設定，確定執行嗎？', () => {
+          state.settings = { courts: 2, totalDuration: 60, matchDuration: 8 };
+          state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+          recalculatePendingMatches({ forceClearAll: true, silent: true });
+          showToast('已重置所有資料');
+        });
+      });
+
+      document.getElementById('btn-copy-standings').addEventListener('click', () => {
+        const list = computeStandings();
+        const completed = state.matches.filter(m => m.status === 'completed').length;
+        const lines = [
+          '🏸 雙打戰績排行榜 (房號 #' + currentRoomId + ')',
+          '場地：' + state.settings.courts + '面｜已完成：' + completed + '/' + state.matches.length + '場',
+          '--------------------',
+        ];
+        list.forEach((p, idx) => {
+          const diffText = p.diff > 0 ? '+' + p.diff : String(p.diff);
+          lines.push((idx + 1) + '. ' + p.name + (p.active ? '' : '(休)') + '｜' + p.wins + '勝' + p.losses + '敗 (' + p.winRate.toFixed(0) + '%)｜淨勝' + diffText);
+        });
+        const textarea = document.createElement('textarea');
+        textarea.value = lines.join('\n');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製戰績！可直接貼到 LINE 群組');
+        } catch (e) {
+          showToast('複製失敗，請手動選取');
+        }
+        document.body.removeChild(textarea);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          state.activeTab = tab;
+          document.getElementById('tab-schedule').classList.toggle('hidden', tab !== 'schedule');
+          document.getElementById('tab-standings').classList.toggle('hidden', tab !== 'standings');
+          document.getElementById('tab-settings').classList.toggle('hidden', tab !== 'settings');
+          document.getElementById('quick-court-bar').classList.toggle('hidden', tab !== 'schedule');
+          document.getElementById('schedule-filters').classList.toggle('hidden', tab !== 'schedule');
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        });
+      });
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          renderFilters();
+          renderSchedule();
+        });
+      });
+
+      window.addEventListener('load', () => {
+        loadLocalFallback();
+        renderAll();
+
+        initFirebase();
+        let savedRoom = '8888';
+        try {
+          savedRoom = localStorage.getItem(ROOM_KEY) || '8888';
+        } catch (e) {}
+        document.getElementById('input-room-id').value = savedRoom;
+        connectToRoom(savedRoom);
+
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(tickTimers, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
