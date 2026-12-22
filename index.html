@@ -1264,7 +1264,7 @@
         <div class="nav-pill">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
           </svg>
         </div>
         <span>設定與名單</span>
@@ -1343,7 +1343,7 @@
         measurementId: "G-GZ5MKTVX7K"
       };
 
-      const STORAGE_KEY = 'doubles_scheduler_firebase_v2';
+      const STORAGE_KEY = 'doubles_scheduler_firebase_v1';
       const ROOM_KEY = 'doubles_scheduler_last_room';
 
       const DEFAULT_PLAYERS = [
@@ -1374,7 +1374,6 @@
       let currentRoomId = '8888';
       let isOnline = false;
       let isApplyingRemote = false;
-      let audioCtx = null;
 
       let state = {
         settings: {
@@ -1386,30 +1385,24 @@
         matches: [],
         activeTab: 'schedule',
         filter: 'all',
-        role: 'host', // 'host' | 'player'
+        role: 'player', // 'host' | 'player'
       };
 
       let currentScoreMatchId = null;
       let confirmCallback = null;
       let toastTimer = null;
       let timerInterval = null;
-      const alertedDoneMatches = new Set();
 
       /* =========================================
          Utilities
          ========================================= */
       function escapeHtml(str) {
         return String(str)
-          .replace(/&/g, '&')
-          .replace(/</g, '<')
-          .replace(/>/g, '>')
-          .replace(/"/g, '"')
-          .replace(/'/g, ''');
-      }
-
-      function sanitizeRoomId(raw) {
-        const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-        return cleaned.slice(0, 16);
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function showToast(msg) {
@@ -1429,35 +1422,21 @@
         isOnline = mode === 'online';
       }
 
-      function unlockAudio() {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-          }
-        } catch (e) {}
-      }
-
       function playTimerBeep() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-          }
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
           osc.connect(gain);
-          gain.connect(audioCtx.destination);
+          gain.connect(ctx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.45);
+          osc.stop(ctx.currentTime + 0.45);
         } catch (e) {}
       }
 
@@ -1471,41 +1450,7 @@
         return p ? p.name : '已移除';
       }
 
-      function getMatchRemainingSec(m) {
-        if (m.status !== 'in_progress') return state.settings.matchDuration * 60;
-        if (m.timerRunning && typeof m.timerEndAt === 'number') {
-          return Math.max(0, Math.ceil((m.timerEndAt - Date.now()) / 1000));
-        }
-        if (typeof m.timerPausedRemaining === 'number') {
-          return Math.max(0, Math.floor(m.timerPausedRemaining));
-        }
-        return Math.max(0, Math.floor(m.timerRemaining ?? state.settings.matchDuration * 60));
-      }
-
-      function serializeMatch(m) {
-        const remaining = getMatchRemainingSec(m);
-        return {
-          id: m.id,
-          matchNumber: m.matchNumber || 1,
-          round: m.round,
-          court: m.court,
-          teamA: m.teamA,
-          teamB: m.teamB,
-          status: m.status,
-          scoreA: m.scoreA === undefined ? null : m.scoreA,
-          scoreB: m.scoreB === undefined ? null : m.scoreB,
-          timerRunning: Boolean(m.timerRunning && m.status === 'in_progress'),
-          timerEndAt: (m.timerRunning && m.status === 'in_progress') ? (m.timerEndAt || (Date.now() + remaining * 1000)) : null,
-          timerPausedRemaining: remaining,
-          timerRemaining: remaining,
-        };
-      }
-
       function buildSerializablePayload() {
-        const matchesMap = {};
-        state.matches.forEach(m => {
-          matchesMap[m.id] = serializeMatch(m);
-        });
         return {
           settings: {
             courts: state.settings.courts,
@@ -1513,7 +1458,19 @@
             matchDuration: state.settings.matchDuration,
           },
           players: state.players,
-          matchesMap: matchesMap,
+          matches: state.matches.map(m => ({
+            id: m.id,
+            matchNumber: m.matchNumber || 1,
+            round: m.round,
+            court: m.court,
+            teamA: m.teamA,
+            teamB: m.teamB,
+            status: m.status,
+            scoreA: m.scoreA === undefined ? null : m.scoreA,
+            scoreB: m.scoreB === undefined ? null : m.scoreB,
+            timerRemaining: m.timerRemaining,
+            timerRunning: false,
+          })),
           updatedAt: Date.now(),
         };
       }
@@ -1524,48 +1481,10 @@
         } catch (e) {}
       }
 
-      function syncSettingsAndPlayers() {
+      function persistState() {
         saveLocal();
         if (roomRef && !isApplyingRemote) {
-          roomRef.update({
-            settings: {
-              courts: state.settings.courts,
-              totalDuration: state.settings.totalDuration,
-              matchDuration: state.settings.matchDuration,
-            },
-            players: state.players,
-            updatedAt: Date.now(),
-          }).catch(() => {
-            setSyncStatus('offline', '單機離線');
-            showToast('雲端寫入失敗，已暫存於本機');
-          });
-        }
-      }
-
-      function syncSingleMatch(m) {
-        saveLocal();
-        if (roomRef && !isApplyingRemote && m) {
-          const payload = serializeMatch(m);
-          roomRef.child('matchesMap/' + m.id).set(payload).catch(() => {});
-          roomRef.child('updatedAt').set(Date.now()).catch(() => {});
-        }
-      }
-
-      function syncMatchesReplace(matchesList) {
-        saveLocal();
-        if (roomRef && !isApplyingRemote) {
-          const map = {};
-          matchesList.forEach(m => { map[m.id] = serializeMatch(m); });
-          roomRef.update({
-            settings: {
-              courts: state.settings.courts,
-              totalDuration: state.settings.totalDuration,
-              matchDuration: state.settings.matchDuration,
-            },
-            players: state.players,
-            matchesMap: map,
-            updatedAt: Date.now(),
-          }).catch(() => {
+          roomRef.set(buildSerializablePayload()).catch(() => {
             setSyncStatus('offline', '單機離線');
             showToast('雲端寫入失敗，已暫存於本機');
           });
@@ -1576,7 +1495,8 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
-            applyPayload(JSON.parse(raw));
+            const parsed = JSON.parse(raw);
+            applyPayload(parsed);
             return true;
           }
         } catch (e) {}
@@ -1596,37 +1516,14 @@
         state.players = Array.isArray(data.players) && data.players.length > 0
           ? data.players
           : JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
-
-        let list = [];
-        if (data.matchesMap && typeof data.matchesMap === 'object') {
-          list = Object.values(data.matchesMap);
-        } else if (Array.isArray(data.matches)) {
-          list = data.matches;
-        }
-
-        const defaultSec = state.settings.matchDuration * 60;
-        state.matches = list.filter(Boolean).map((m, idx) => {
-          const running = Boolean(m.timerRunning && m.status === 'in_progress');
-          const endAt = running && typeof m.timerEndAt === 'number' ? m.timerEndAt : null;
-          const pausedRem = typeof m.timerPausedRemaining === 'number'
-            ? m.timerPausedRemaining
-            : (typeof m.timerRemaining === 'number' ? m.timerRemaining : defaultSec);
-          return {
-            id: m.id,
-            matchNumber: m.matchNumber || idx + 1,
-            round: m.round,
-            court: m.court,
-            teamA: m.teamA,
-            teamB: m.teamB,
-            status: m.status,
-            scoreA: m.scoreA === undefined ? null : m.scoreA,
-            scoreB: m.scoreB === undefined ? null : m.scoreB,
-            timerRunning: running,
-            timerEndAt: endAt,
-            timerPausedRemaining: pausedRem,
-            timerRemaining: running && endAt ? Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) : pausedRem,
-          };
-        }).sort((a, b) => a.round - b.round || a.court - b.court);
+        state.matches = Array.isArray(data.matches) ? data.matches : [];
+        state.matches.forEach((m, idx) => {
+          if (!m.matchNumber) m.matchNumber = idx + 1;
+          if (typeof m.scoreA === 'undefined') m.scoreA = null;
+          if (typeof m.scoreB === 'undefined') m.scoreB = null;
+          if (typeof m.timerRemaining !== 'number') m.timerRemaining = state.settings.matchDuration * 60;
+          if (typeof m.timerRunning !== 'boolean') m.timerRunning = false;
+        });
       }
 
       /* =========================================
@@ -1649,14 +1546,14 @@
       }
 
       function connectToRoom(roomId) {
-        const cleanId = sanitizeRoomId(roomId);
+        const cleanId = String(roomId || '').trim().replace(/[.#$\[\]\/]/g, '');
         if (!cleanId) {
           if (roomRef) {
             roomRef.off();
             roomRef = null;
           }
           setSyncStatus('offline', '單機離線');
-          showToast('房號格式無效，已切換為單機離線模式');
+          showToast('未輸入房號，已切換為單機離線模式');
           return;
         }
 
@@ -1681,16 +1578,31 @@
           setSyncStatus('online', '已同步 #' + cleanId);
           if (snapshot.exists()) {
             isApplyingRemote = true;
+            // Preserve local running timers when remote updates arrive
+            const runningMap = {};
+            state.matches.forEach(m => {
+              if (m.timerRunning) runningMap[m.id] = { remaining: m.timerRemaining, running: true };
+            });
+
             applyPayload(snapshot.val());
+
+            state.matches.forEach(m => {
+              if (m.status === 'in_progress' && runningMap[m.id]) {
+                m.timerRemaining = runningMap[m.id].remaining;
+                m.timerRunning = true;
+              }
+            });
+
             saveLocal();
             renderAll();
             isApplyingRemote = false;
           } else {
+            // Initialize new room with current state
             if (state.players.length === 0) {
               state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
               recalculatePendingMatches({ silent: true, skipPersist: true });
             }
-            syncMatchesReplace(state.matches);
+            persistState();
             showToast('已建立新房號 #' + cleanId + ' 並同步資料');
           }
         }, () => {
@@ -1702,13 +1614,6 @@
       /* =========================================
          Dynamic Fair Scheduling Algorithm
          ========================================= */
-      function isMatchValidWithPlayers(m) {
-        const ids = new Set(state.players.map(p => p.id));
-        return Array.isArray(m.teamA) && Array.isArray(m.teamB) &&
-          m.teamA.length === 2 && m.teamB.length === 2 &&
-          m.teamA.concat(m.teamB).every(id => ids.has(id));
-      }
-
       function recalculatePendingMatches(options) {
         const opts = options || {};
         const forceClearAll = Boolean(opts.forceClearAll);
@@ -1725,11 +1630,11 @@
 
         const lockedMatches = forceClearAll
           ? []
-          : state.matches.filter(m => (m.status === 'in_progress' || m.status === 'completed') && isMatchValidWithPlayers(m));
+          : state.matches.filter(m => m.status === 'in_progress' || m.status === 'completed');
 
         if (activePlayers.length < 4 || effectiveCourts < 1) {
           state.matches = lockedMatches.slice().sort((a, b) => a.round - b.round || a.court - b.court);
-          if (!skipPersist) syncMatchesReplace(state.matches);
+          if (!skipPersist) persistState();
           renderAll();
           if (!silent) showToast('目前上場人數 ' + activePlayers.length + ' 人，不足 4 人無法開賽');
           return;
@@ -1861,8 +1766,6 @@
                 scoreA: null,
                 scoreB: null,
                 timerRemaining: defaultSec,
-                timerPausedRemaining: defaultSec,
-                timerEndAt: null,
                 timerRunning: false,
               };
               generated.push(newMatch);
@@ -1874,7 +1777,7 @@
         }
 
         state.matches = generated.sort((a, b) => a.round - b.round || a.court - b.court);
-        if (!skipPersist) syncMatchesReplace(state.matches);
+        if (!skipPersist) persistState();
         renderAll();
 
         if (!silent) {
@@ -2017,8 +1920,7 @@
               badgeHtml = '<span class="status-badge pending">未完成</span>';
               actionHtml = '<button type="button" class="btn-start-match" data-action="start" data-id="' + m.id + '">點選開始比賽（轉為進行中）</button>';
             } else if (m.status === 'in_progress') {
-              const rem = getMatchRemainingSec(m);
-              const isDone = rem <= 0;
+              const isDone = m.timerRemaining <= 0;
               cardClass += isDone ? ' in-progress timer-done' : ' in-progress';
               badgeHtml = '<span class="status-badge in-progress"><span class="pulse-dot"></span>進行中</span>';
               const playIcon = m.timerRunning
@@ -2027,7 +1929,7 @@
               actionHtml =
                 '<div class="match-actions-live">' +
                   '<div class="timer-group">' +
-                    '<span id="timer-display-' + m.id + '" class="timer-display ' + (isDone ? 'done' : '') + '">' + (isDone ? '時間到!' : formatTime(rem)) + '</span>' +
+                    '<span id="timer-display-' + m.id + '" class="timer-display ' + (isDone ? 'done' : '') + '">' + (isDone ? '時間到!' : formatTime(m.timerRemaining)) + '</span>' +
                     '<button type="button" class="icon-btn ' + (m.timerRunning ? 'pause' : 'play') + '" data-action="toggle-timer" data-id="' + m.id + '">' + playIcon + '</button>' +
                     '<button type="button" class="icon-btn" data-action="reset-timer" data-id="' + m.id + '">' +
                       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>' +
@@ -2158,21 +2060,16 @@
         let shouldRerender = false;
         state.matches.forEach(m => {
           if (m.status === 'in_progress' && m.timerRunning) {
-            const rem = getMatchRemainingSec(m);
-            m.timerRemaining = rem;
-            if (rem <= 0) {
+            m.timerRemaining -= 1;
+            if (m.timerRemaining <= 0) {
+              m.timerRemaining = 0;
               m.timerRunning = false;
-              m.timerEndAt = null;
-              m.timerPausedRemaining = 0;
-              if (!alertedDoneMatches.has(m.id)) {
-                alertedDoneMatches.add(m.id);
-                playTimerBeep();
-                showToast('第 ' + m.matchNumber + ' 場（場地 ' + m.court + '）時間到！');
-              }
+              playTimerBeep();
+              showToast('第 ' + m.matchNumber + ' 場（場地 ' + m.court + '）時間到！');
               shouldRerender = true;
             } else {
               const el = document.getElementById('timer-display-' + m.id);
-              if (el) el.textContent = formatTime(rem);
+              if (el) el.textContent = formatTime(m.timerRemaining);
             }
           }
         });
@@ -2227,35 +2124,10 @@
         recalculatePendingMatches();
       }
 
-      function copyTextWithFallback(text, onSuccess) {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackTextareaCopy(text, onSuccess));
-        } else {
-          fallbackTextareaCopy(text, onSuccess);
-        }
-      }
-
-      function fallbackTextareaCopy(text, onSuccess) {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.select();
-        try {
-          document.execCommand('copy');
-          onSuccess();
-        } catch (e) {
-          showToast('複製失敗，請手動選取');
-        }
-        document.body.removeChild(textarea);
-      }
-
       /* =========================================
          Events
          ========================================= */
       document.getElementById('btn-connect-room').addEventListener('click', () => {
-        unlockAudio();
         connectToRoom(document.getElementById('input-room-id').value);
       });
 
@@ -2273,46 +2145,21 @@
         const id = target.dataset.id;
         const m = state.matches.find(x => x.id === id);
         if (!m) return;
-        unlockAudio();
 
         if (action === 'start') {
-          const sec = state.settings.matchDuration * 60;
           m.status = 'in_progress';
-          m.timerRemaining = sec;
-          m.timerPausedRemaining = sec;
-          m.timerEndAt = null;
+          m.timerRemaining = state.settings.matchDuration * 60;
           m.timerRunning = false;
-          alertedDoneMatches.delete(m.id);
-          syncSingleMatch(m);
+          persistState();
           renderAll();
           showToast('第 ' + m.matchNumber + ' 場已開始！');
         } else if (action === 'toggle-timer') {
-          if (m.timerRunning) {
-            const rem = getMatchRemainingSec(m);
-            m.timerRunning = false;
-            m.timerPausedRemaining = rem;
-            m.timerRemaining = rem;
-            m.timerEndAt = null;
-          } else {
-            let rem = getMatchRemainingSec(m);
-            if (rem <= 0) {
-              rem = state.settings.matchDuration * 60;
-              alertedDoneMatches.delete(m.id);
-            }
-            m.timerRunning = true;
-            m.timerEndAt = Date.now() + rem * 1000;
-            m.timerRemaining = rem;
-          }
-          syncSingleMatch(m);
+          if (m.timerRemaining <= 0) m.timerRemaining = state.settings.matchDuration * 60;
+          m.timerRunning = !m.timerRunning;
           renderSchedule();
         } else if (action === 'reset-timer') {
-          const sec = state.settings.matchDuration * 60;
           m.timerRunning = false;
-          m.timerEndAt = null;
-          m.timerPausedRemaining = sec;
-          m.timerRemaining = sec;
-          alertedDoneMatches.delete(m.id);
-          syncSingleMatch(m);
+          m.timerRemaining = state.settings.matchDuration * 60;
           renderSchedule();
         } else if (action === 'score') {
           openScoreModal(id);
@@ -2404,42 +2251,26 @@
         }
         const m = state.matches.find(x => x.id === currentScoreMatchId);
         if (!m) return;
-        const valA = parseInt(sA, 10);
-        const valB = parseInt(sB, 10);
-
-        const commitSave = () => {
-          m.scoreA = valA;
-          m.scoreB = valB;
-          m.status = 'completed';
-          m.timerRunning = false;
-          m.timerEndAt = null;
-          syncSingleMatch(m);
-          closeScoreModal();
-          renderAll();
-          showToast('比分已儲存' + (isOnline ? '並即時同步！' : '！'));
-        };
-
-        if (valA === valB) {
-          openConfirm('平手比分確認', '兩隊比分相同（' + valA + ' : ' + valB + '），確定要儲存為完成嗎？', commitSave);
-        } else {
-          commitSave();
-        }
+        m.scoreA = parseInt(sA, 10);
+        m.scoreB = parseInt(sB, 10);
+        m.status = 'completed';
+        m.timerRunning = false;
+        persistState();
+        closeScoreModal();
+        renderAll();
+        showToast('比分已儲存' + (isOnline ? '並即時同步！' : '！'));
       });
 
       document.getElementById('btn-revert-pending').addEventListener('click', () => {
         if (!requireHost()) return;
         const m = state.matches.find(x => x.id === currentScoreMatchId);
         if (!m) return;
-        const sec = state.settings.matchDuration * 60;
         m.status = 'pending';
         m.scoreA = null;
         m.scoreB = null;
         m.timerRunning = false;
-        m.timerEndAt = null;
-        m.timerPausedRemaining = sec;
-        m.timerRemaining = sec;
-        alertedDoneMatches.delete(m.id);
-        syncSingleMatch(m);
+        m.timerRemaining = state.settings.matchDuration * 60;
+        persistState();
         closeScoreModal();
         renderAll();
         showToast('已重設為未完成狀態');
@@ -2454,7 +2285,6 @@
       document.getElementById('btn-regenerate-all').addEventListener('click', () => {
         if (!requireHost()) return;
         openConfirm('重產全部場次', '這將清除所有場次（含進行中與已完成）並重新排點，確定執行嗎？', () => {
-          alertedDoneMatches.clear();
           recalculatePendingMatches({ forceClearAll: true });
         });
       });
@@ -2462,7 +2292,6 @@
       document.getElementById('btn-reset-data').addEventListener('click', () => {
         if (!requireHost()) return;
         openConfirm('重置所有資料', '這將清除所有對戰紀錄並恢復預設名單與設定，確定執行嗎？', () => {
-          alertedDoneMatches.clear();
           state.settings = { courts: 2, totalDuration: 60, matchDuration: 8 };
           state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
           recalculatePendingMatches({ forceClearAll: true, silent: true });
@@ -2482,9 +2311,19 @@
           const diffText = p.diff > 0 ? '+' + p.diff : String(p.diff);
           lines.push((idx + 1) + '. ' + p.name + (p.active ? '' : '(休)') + '｜' + p.wins + '勝' + p.losses + '敗 (' + p.winRate.toFixed(0) + '%)｜淨勝' + diffText);
         });
-        copyTextWithFallback(lines.join('\n'), () => {
+        const textarea = document.createElement('textarea');
+        textarea.value = lines.join('\n');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
           showToast('已複製戰績！可直接貼到 LINE 群組');
-        });
+        } catch (e) {
+          showToast('複製失敗，請手動選取');
+        }
+        document.body.removeChild(textarea);
       });
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -2515,9 +2354,7 @@
         initFirebase();
         let savedRoom = '8888';
         try {
-          const params = new URLSearchParams(window.location.search);
-          const queryRoom = sanitizeRoomId(params.get('room'));
-          savedRoom = queryRoom || sanitizeRoomId(localStorage.getItem(ROOM_KEY)) || '8888';
+          savedRoom = localStorage.getItem(ROOM_KEY) || '8888';
         } catch (e) {}
         document.getElementById('input-room-id').value = savedRoom;
         connectToRoom(savedRoom);
