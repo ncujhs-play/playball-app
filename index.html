@@ -21,6 +21,7 @@
       --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -29,61 +30,324 @@
       color: var(--text);
       padding-bottom: 84px;
     }
+
     header {
-      position: sticky; top: 0; z-index: 20;
+      position: sticky;
+      top: 0;
+      z-index: 20;
       background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff; padding: 14px 16px 12px;
+      color: #fff;
+      padding: 14px 16px 12px;
       box-shadow: 0 2px 12px rgba(15, 118, 110, 0.22);
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
-    .room-bar { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-    .room-bar input { width: 110px; padding: 6px 10px; border-radius: 8px; border: none; font-size: 0.9rem; font-weight: 600; color: var(--text); }
-    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: rgba(255,255,255,0.18); color: #fff; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #fde047; }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .room-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .room-bar input {
+      width: 110px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fde047;
+    }
     .dot.live { background: #4ade80; }
     .dot.offline { background: #fca5a5; }
-    button { border: none; border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-light { background: #fff; color: var(--primary-dark); }
     .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: #fee2e2; color: var(--danger); }
     .btn-success { background: #dcfce7; color: var(--success); }
     .btn-sm { padding: 5px 9px; font-size: 0.82rem; border-radius: 8px; }
-    main { max-width: 920px; margin: 0 auto; padding: 14px; }
-    .warning-banner { display: none; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; }
-    .quick-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); padding: 10px 14px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; }
-    .stepper { display: inline-flex; align-items: center; gap: 8px; }
-    .stepper strong { min-width: 56px; text-align: center; }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .chip { padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .round-title { margin: 16px 0 8px; font-size: 0.95rem; font-weight: 700; color: var(--primary-dark); display: flex; justify-content: space-between; }
-    .match-card { background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); border-left: 5px solid var(--border); }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .warning-banner {
+      display: none;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .quick-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stepper strong {
+      min-width: 56px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .round-title {
+      margin: 16px 0 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .match-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--border);
+    }
     .match-card.playing { border-left-color: var(--accent); }
     .match-card.done { border-left-color: var(--success); }
-    .match-meta { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
-    .status-pill { padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
+
+    .match-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
     .status-pending { background: #f1f5f9; color: #475569; }
     .status-playing { background: #fef3c7; color: #b45309; }
     .status-done { background: #dcfce7; color: #15803d; }
-    .matchup { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; font-weight: 700; }
-    .score-box { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .score-box input { width: 66px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; text-align: center; font-weight: 700; }
-    .timer-text { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
-    .card { background: var(--surface); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    input[type="number"], input[type="text"] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+
+    .matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .vs { color: var(--muted); font-size: 0.85rem; }
+
+    .score-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .score-box input {
+      width: 66px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .timer-text {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    th { color: var(--muted); font-size: 0.82rem; }
     td:nth-child(2) { text-align: left; font-weight: 700; }
-    .player-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
-    .nav-btn { border-radius: 0; background: transparent; color: var(--muted); padding: 12px 6px; }
-    .nav-btn.active { color: var(--primary); background: var(--primary-soft); font-weight: 700; }
-    .toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: #162422; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 50; }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 6px;
+      font-size: 0.9rem;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      transform: translateX(-50%);
+      background: #162422;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
     .toast.show { opacity: 1; }
   </style>
 </head>
@@ -93,7 +357,7 @@
       <h1>雙打排點與戰績系統</h1>
       <div style="display:flex; gap:6px; align-items:center;">
         <span class="badge"><span id="syncDot" class="dot"></span><span id="syncLabel">初始化中</span></span>
-        <button id="roleBtn" class="btn-light btn-sm" onclick="toggleRole()">角色：球友</button>
+        <button id="roleBtn" class="btn-light btn-sm" onclick="toggleRole()">角色：場控</button>
       </div>
     </div>
     <div class="room-bar">
@@ -106,6 +370,8 @@
 
   <main>
     <div id="warningBanner" class="warning-banner"></div>
+
+    <!-- 分頁 1：場次表 -->
     <section id="tab-matches">
       <div class="quick-bar">
         <div class="stepper">
@@ -117,15 +383,18 @@
         <div style="font-size:0.85rem; color:var(--muted);" id="matchSummary"></div>
         <button class="btn-primary btn-sm ctrl-only" onclick="recalculatePendingMatches(true)">重排未完成</button>
       </div>
+
       <div class="filters">
         <button class="chip active" data-filter="all" onclick="setFilter('all', this)">全部</button>
         <button class="chip" data-filter="pending" onclick="setFilter('pending', this)">未完成</button>
         <button class="chip" data-filter="playing" onclick="setFilter('playing', this)">進行中</button>
         <button class="chip" data-filter="done" onclick="setFilter('done', this)">已完成</button>
       </div>
+
       <div id="matchesContainer"></div>
     </section>
 
+    <!-- 分頁 2：成績統計 -->
     <section id="tab-standings" style="display:none;">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -134,22 +403,43 @@
         </div>
         <div style="overflow-x:auto;">
           <table>
-            <thead><tr><th>名次</th><th>球員</th><th>出場</th><th>勝</th><th>負</th><th>勝率</th><th>淨勝分</th></tr></thead>
+            <thead>
+              <tr>
+                <th>名次</th>
+                <th>球員</th>
+                <th>出場</th>
+                <th>勝</th>
+                <th>負</th>
+                <th>勝率</th>
+                <th>淨勝分</th>
+              </tr>
+            </thead>
             <tbody id="standingsBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
+    <!-- 分頁 3：設定與名單 -->
     <section id="tab-settings" style="display:none;">
       <div class="card">
         <strong>賽程設定</strong>
         <div class="grid-2" style="margin-top:10px;">
-          <div><label>場地數</label><input id="settingCourts" type="number" min="1" max="12" class="ctrl-only" onchange="applySettingsFromInputs()" /></div>
-          <div><label>總時長（分鐘）</label><input id="settingDuration" type="number" min="8" max="600" step="8" class="ctrl-only" onchange="applySettingsFromInputs()" /></div>
-          <div><label>每場時間（分鐘）</label><input id="settingMatchMins" type="number" min="1" max="60" class="ctrl-only" onchange="applySettingsFromInputs()" /></div>
+          <div>
+            <label>場地數</label>
+            <input id="settingCourts" type="number" min="1" max="12" class="ctrl-only" onchange="applySettingsFromInputs()" />
+          </div>
+          <div>
+            <label>總時長（分鐘）</label>
+            <input id="settingDuration" type="number" min="8" max="600" step="8" class="ctrl-only" onchange="applySettingsFromInputs()" />
+          </div>
+          <div>
+            <label>每場時間（分鐘）</label>
+            <input id="settingMatchMins" type="number" min="1" max="60" class="ctrl-only" onchange="applySettingsFromInputs()" />
+          </div>
         </div>
       </div>
+
       <div class="card">
         <strong>人員名單（切換「暫休」可保留戰績不排入後續場次）</strong>
         <div style="display:flex; gap:8px; margin-top:10px;">
@@ -158,7 +448,10 @@
         </div>
         <div id="playersList" style="margin-top:10px;"></div>
       </div>
-      <div class="card"><button class="btn-danger ctrl-only" onclick="resetAllData()">重置全部賽程與戰績</button></div>
+
+      <div class="card">
+        <button class="btn-danger ctrl-only" onclick="resetAllData()">重置全部賽程與戰績</button>
+      </div>
     </section>
   </main>
 
@@ -167,35 +460,137 @@
     <button class="nav-btn" data-tab="standings" onclick="switchTab('standings', this)">成績統計</button>
     <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">設定與名單</button>
   </nav>
+
   <div id="toast" class="toast"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCtSS26eD1O2z32LLJVPSGV8id0nmlTaZg",
+      authDomain: "playball-3a259.firebaseapp.com",
+      databaseURL: "https://playball-3a259-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "playball-3a259",
+      storageBucket: "playball-3a259.firebasestorage.app",
+      messagingSenderId: "1077579987015",
+      appId: "1:1077579987015:web:5a3972a0eab27cd9b81962",
+      measurementId: "G-GZ5MKTVX7K"
+    };
+
     const DEFAULT_PLAYERS = [
-      "Ben", "Kuang", "Duke", "Allen", "Mark", "Debbie", "Robert", "小白",
-      "Casper", "Terence", "Chih-Lin", "Tori", "Julian", "Frank", "淑微",
-      "Josephine", "James", "Green", "小真", "Jane", "Candy", "FanFan"
+      "小明", "阿華", "大雄", "靜香",
+      "胖虎", "小夫", "美美", "建國",
+      "雅婷", "志明", "春嬌", "冠宇"
     ];
-    let role = "guest", roleTapTimestamps = [], filterStatus = "all", isRemoteApplying = false;
-    let currentRoomId = "8888", db = null, currentRoomRef = null, fbSet = null, fbRef = null, fbOnValue = null, fbOff = null;
-    let state = loadLocalState() || createDefaultState();
 
     function createDefaultState() {
-      const s = { settings: { courts: 2, durationMins: 60, matchMins: 8 }, players: DEFAULT_PLAYERS.map((name, i) => ({ id: "p_" + (i + 1), name, active: true })), matches: [], updatedAt: Date.now() };
-      buildPendingMatches(s);
-      return s;
+      const state = {
+        settings: { courts: 2, durationMins: 60, matchMins: 8 },
+        players: DEFAULT_PLAYERS.map((name, i) => ({ id: "p_" + (i + 1), name, active: true })),
+        matches: [],
+        updatedAt: Date.now()
+      };
+      buildPendingMatches(state);
+      return state;
     }
-    function loadLocalState() { try { const r = localStorage.getItem("doubles_app_state_v1"); return r ? JSON.parse(r) : null; } catch { return null; } }
-    function saveLocalState() { try { localStorage.setItem("doubles_app_state_v1", JSON.stringify(state)); } catch {} }
-    function showToast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2200); }
-    function setSyncBadge(mode, text) { document.getElementById("syncDot").className = "dot " + mode; document.getElementById("syncLabel").textContent = text; }
+
+    let app = null;
+    let db = null;
+    let currentRoomRef = null;
+    let currentRoomId = "8888";
+    let role = "host"; // 'host' | 'guest'
+    let filterStatus = "all";
+    let isRemoteApplying = false;
+    let state = loadLocalState() || createDefaultState();
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem("doubles_app_state_v1");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem("doubles_app_state_v1", JSON.stringify(state));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function setSyncBadge(mode, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      dot.className = "dot " + mode;
+      label.textContent = text;
+    }
+
+    function initFirebase() {
+      try {
+        app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        const connectedRef = ref(db, ".info/connected");
+        onValue(connectedRef, (snap) => {
+          if (snap.val() === true) {
+            setSyncBadge("live", "已同步 #" + currentRoomId);
+          } else {
+            setSyncBadge("offline", "離線 / 單機");
+          }
+        });
+      } catch (err) {
+        console.error(err);
+        setSyncBadge("offline", "單機模式");
+      }
+    }
+
+    window.connectRoom = function () {
+      const input = document.getElementById("roomInput").value.trim();
+      if (!input) return showToast("請輸入房號");
+      currentRoomId = input.replace(/[^a-zA-Z0-9_-]/g, "") || "8888";
+      document.getElementById("roomInput").value = currentRoomId;
+
+      if (!db) return showToast("Firebase 未連線，使用單機模式");
+      if (currentRoomRef) off(currentRoomRef);
+
+      currentRoomRef = ref(db, "rooms/" + currentRoomId);
+      setSyncBadge("", "連線中...");
+
+      onValue(currentRoomRef, (snap) => {
+        const val = snap.val();
+        if (val && Array.isArray(val.players)) {
+          isRemoteApplying = true;
+          state = {
+            settings: val.settings || { courts: 2, durationMins: 60, matchMins: 8 },
+            players: val.players,
+            matches: Array.isArray(val.matches) ? val.matches : [],
+            updatedAt: val.updatedAt || Date.now()
+          };
+          saveLocalState();
+          renderAll();
+          isRemoteApplying = false;
+        } else {
+          persistState(true);
+        }
+      });
+      showToast("已切換至房號 #" + currentRoomId);
+    };
 
     function persistState(forceCloud = false) {
       state.updatedAt = Date.now();
       saveLocalState();
-      if (!isRemoteApplying && db && fbSet && fbRef && (forceCloud || currentRoomRef)) {
-        const target = currentRoomRef || fbRef(db, "rooms/" + currentRoomId);
-        currentRoomRef = target;
-        fbSet(target, state).catch((e) => setSyncBadge("offline", "寫入受限"));
+      if (!isRemoteApplying && db && (forceCloud || currentRoomRef)) {
+        const targetRef = currentRoomRef || ref(db, "rooms/" + currentRoomId);
+        currentRoomRef = targetRef;
+        set(targetRef, state).catch(() => {});
       }
     }
 
@@ -205,65 +600,76 @@
       const courts = Math.max(1, Number(targetState.settings.courts) || 1);
       const matchMins = Math.max(1, Number(targetState.settings.matchMins) || 8);
       const durationMins = Math.max(matchMins, Number(targetState.settings.durationMins) || 60);
-      const effectiveCourts = Math.min(courts, Math.floor(activePlayers.length / 4));
-      const neededPending = Math.max(0, Math.max(1, Math.floor(durationMins / matchMins)) * effectiveCourts - kept.length);
-      if (effectiveCourts === 0 || neededPending === 0) { targetState.matches = kept; return; }
-      const playCount = {}, partnerCount = {}, opponentCount = {}, lastRoundPlayed = {};
+
+      const maxCourtsByPlayers = Math.floor(activePlayers.length / 4);
+      const effectiveCourts = Math.min(courts, maxCourtsByPlayers);
+
+      const totalRounds = Math.max(1, Math.floor(durationMins / matchMins));
+      const existingCompletedRounds = kept.filter(m => m.status === "done").length;
+      const targetTotalMatches = totalRounds * effectiveCourts;
+      const neededPending = Math.max(0, targetTotalMatches - kept.length);
+
+      if (effectiveCourts === 0 || neededPending === 0) {
+        targetState.matches = kept;
+        return;
+      }
+
+      // 統計既有場次紀錄
+      const playCount = {};
+      const partnerCount = {};
+      const opponentCount = {};
+      const lastRoundPlayed = {};
       activePlayers.forEach(p => { playCount[p.id] = 0; lastRoundPlayed[p.id] = -99; });
+
       const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
       kept.forEach(m => {
-        [...m.teamA, ...m.teamB].forEach(id => { playCount[id] = (playCount[id] || 0) + 1; lastRoundPlayed[id] = Math.max(lastRoundPlayed[id] ?? -99, m.round || 1); });
-        partnerCount[pairKey(m.teamA[0], m.teamA[1])] = (partnerCount[pairKey(m.teamA[0], m.teamA[1])] || 0) + 1;
-        partnerCount[pairKey(m.teamB[0], m.teamB[1])] = (partnerCount[pairKey(m.teamB[0], m.teamB[1])] || 0) + 1;
-        for (const a of m.teamA) for (const b of m.teamB) opponentCount[pairKey(a, b)] = (opponentCount[pairKey(a, b)] || 0) + 1;
-      });
-      const generated = [];
-      let round = 1, slotInRound = 0;
-      for (let i = 0; i < neededPending; i++) {
-        if (slotInRound >= effectiveCourts) { round++; slotInRound = 0; }
-        const used = new Set();
-        generated.filter(g => g.round === round).forEach(g => [...g.teamA, ...g.teamB].forEach(id => used.add(id)));
-        const candidates = activePlayers.filter(p => !used.has(p.id)).sort((a, b) => (playCount[a.id] - playCount[b.id]) || ((round - lastRoundPlayed[b.id]) - (round - lastRoundPlayed[a.id])));
-        if (candidates.length < 4) break;
-        const pool = candidates.slice(0, Math.min(candidates.length, 8));
-        let best = null, bestScore = Infinity;
-        for (let a = 0; a < pool.length; a++) for (let b = a + 1; b < pool.length; b++) for (let c = 0; c < pool.length; c++) {
-          if (c === a || c === b) continue;
-          for (let d = c + 1; d < pool.length; d++) {
-            if (d === a || d === b) continue;
-            const p1 = pool[a].id, p2 = pool[b].id, p3 = pool[c].id, p4 = pool[d].id;
-            let score = (partnerCount[pairKey(p1, p2)] || 0) * 30 + (partnerCount[pairKey(p3, p4)] || 0) * 30 + (playCount[p1] + playCount[p2] + playCount[p3] + playCount[p4]) * 4;
-            for (const x of [p1, p2]) for (const y of [p3, p4]) score += (opponentCount[pairKey(x, y)] || 0) * 10;
-            if (score < bestScore) { bestScore = score; best = { teamA: [p1, p2], teamB: [p3, p4] }; }
+        const all = [...m.teamA, ...m.teamB];
+        all.forEach(id => {
+          playCount[id] = (playCount[id] || 0) + 1;
+          lastRoundPlayed[id] = Math.max(lastRoundPlayed[id] ?? -99, m.round || 1);
+        });
+        const pkA = pairKey(m.teamA[0], m.teamA[1]);
+        const pkB = pairKey(m.teamB[0], m.teamB[1]);
+        partnerCount[pkA] = (partnerCount[pkA] || 0) + 1;
+        partnerCount[pkB] = (partnerCount[pkB] || 0) + 1;
+        for (const a of m.teamA) {
+          for (const b of m.teamB) {
+            const ok = pairKey(a, b);
+            opponentCount[ok] = (opponentCount[ok] || 0) + 1;
           }
         }
-        if (!best) break;
-        [...best.teamA, ...best.teamB].forEach(id => { playCount[id] = (playCount[id] || 0) + 1; lastRoundPlayed[id] = round; });
-        partnerCount[pairKey(best.teamA[0], best.teamA[1])] = (partnerCount[pairKey(best.teamA[0], best.teamA[1])] || 0) + 1;
-        partnerCount[pairKey(best.teamB[0], best.teamB[1])] = (partnerCount[pairKey(best.teamB[0], best.teamB[1])] || 0) + 1;
-        for (const x of best.teamA) for (const y of best.teamB) opponentCount[pairKey(x, y)] = (opponentCount[pairKey(x, y)] || 0) + 1;
-        slotInRound++;
-        generated.push({ id: "m_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 6), round, court: slotInRound, teamA: best.teamA, teamB: best.teamB, status: "pending", scoreA: null, scoreB: null, remainingSec: matchMins * 60, running: false });
-      }
-      targetState.matches = [...kept, ...generated];
-    }
+      });
 
-    window.recalculatePendingMatches = (notify = false) => { buildPendingMatches(state); persistState(); renderAll(); if (notify) showToast("已重排未完成場次"); };
-    window.changeCourts = (delta) => { if (role !== "host") return showToast("球友模式無法修改場地數"); state.settings.courts = Math.max(1, Math.min(12, (Number(state.settings.courts) || 1) + delta)); buildPendingMatches(state); persistState(); renderAll(); };
-    window.applySettingsFromInputs = () => { if (role !== "host") return; state.settings.courts = Math.max(1, Math.min(12, Number(document.getElementById("settingCourts").value) || 1)); state.settings.durationMins = Math.max(1, Number(document.getElementById("settingDuration").value) || 60); state.settings.matchMins = Math.max(1, Number(document.getElementById("settingMatchMins").value) || 8); buildPendingMatches(state); persistState(); renderAll(); };
-    window.addPlayer = () => { if (role !== "host") return; const el = document.getElementById("newPlayerInput"); const name = el.value.trim(); if (!name) return; state.players.push({ id: "p_" + Date.now(), name, active: true }); el.value = ""; buildPendingMatches(state); persistState(); renderAll(); };
-    window.togglePlayerActive = (id) => { if (role !== "host") return; const p = state.players.find(x => x.id === id); if (!p) return; p.active = !p.active; buildPendingMatches(state); persistState(); renderAll(); };
-    window.removePlayer = (id) => { if (role !== "host") return; state.players = state.players.filter(x => x.id !== id); buildPendingMatches(state); persistState(); renderAll(); };
-    window.startMatch = (id) => { const m = state.matches.find(x => x.id === id); if (!m) return; m.status = "playing"; m.running = true; persistState(); renderMatches(); };
-    window.toggleTimer = (id) => { const m = state.matches.find(x => x.id === id); if (!m) return; m.running = !m.running; persistState(); renderMatches(); };
-    window.saveScore = (id) => { const a = Number(document.getElementById("scoreA_" + id).value), b = Number(document.getElementById("scoreB_" + id).value); if (Number.isNaN(a) || Number.isNaN(b) || a < 0 || b < 0) return showToast("請輸入有效比分"); const m = state.matches.find(x => x.id === id); if (!m) return; m.scoreA = a; m.scoreB = b; m.status = "done"; m.running = false; persistState(); renderAll(); showToast("比分已儲存"); };
-    window.toggleRole = () => {
-      if (role === "host") { role = "guest"; roleTapTimestamps = []; document.getElementById("roleBtn").textContent = "角色：球友"; applyRoleLocks(); return showToast("已切回球友模式"); }
-      const now = Date.now(); roleTapTimestamps = roleTapTimestamps.filter(t => now - t <= 3000); roleTapTimestamps.push(now);
-      if (roleTapTimestamps.length >= 5) { role = "host"; roleTapTimestamps = []; document.getElementById("roleBtn").textContent = "角色：場控"; applyRoleLocks(); showToast("已解鎖場控模式"); }
-      else showToast(`再連按 ${5 - roleTapTimestamps.length} 次切換為場控模式`);
-    };
-    function applyRoleLocks() { document.querySelectorAll(".ctrl-only").forEach(el => el.disabled = role !== "host"); }
-    window.setFilter = (f, btn) => { filterStatus = f; document.querySelectorAll(".chip").forEach(c => c.classList.remove("active")); btn.classList.add("active"); renderMatches(); };
-    window.switchTab = (tab, btn) => { ["matches", "standings", "settings"].forEach(t => document.getElementById("tab-" + t).style.display = t === tab ? "" : "none"); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); if (tab === "standings") renderStandings(); if (tab === "settings") renderSettings(); };
-    window.resetAllData = () => { if (role !== "host" || !confirm("確定要重置全部賽程與戰績嗎？")) return; state = createDefaultState(); persistState(true); rend
+      const generated = [];
+      let round = 1;
+      let slotInRound = 0;
+
+      for (let i = 0; i < neededPending; i++) {
+        if (slotInRound >= effectiveCourts) {
+          round++;
+          slotInRound = 0;
+        }
+        const usedThisRound = new Set();
+        generated.filter(g => g.round === round).forEach(g => [...g.teamA, ...g.teamB].forEach(id => usedThisRound.add(id)));
+
+        const candidates = activePlayers
+          .filter(p => !usedThisRound.has(p.id))
+          .sort((a, b) => {
+            const diffPlay = (playCount[a.id] || 0) - (playCount[b.id] || 0);
+            if (diffPlay !== 0) return diffPlay;
+            const restA = round - (lastRoundPlayed[a.id] ?? -99);
+            const restB = round - (lastRoundPlayed[b.id] ?? -99);
+            return restB - restA;
+          });
+
+        if (candidates.length < 4) break;
+        const pool = candidates.slice(0, Math.min(candidates.length, 8));
+
+        let best = null;
+        let bestScore = Infinity;
+
+        for (let a = 0; a < pool.length; a++) {
+          for (let b = a + 1; b < pool.length; b++) {
+            for (let c = 0; c < pool.length; c++) {
+              if (c === a || c === b) continue;
+              for (let d = c + 1; d < pool.l
